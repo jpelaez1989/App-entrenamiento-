@@ -1,0 +1,151 @@
+// Carga tus datos reales (Supabase ← intervals.icu ← Suunto y Karoo) antes de arrancar la app.
+// Si no hay configuración, arranca en modo demostración con los datos simulados del prototipo.
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const C = window.CONFIG || {};
+const DEP = { running: "run", trail: "run", senderismo: "run", ciclismo: "bike", natacion: "swim", fuerza: "str" };
+const HORAS_ENTRE_SINCRONIZACIONES = 2;
+
+const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+function arrancar() {
+  const s = document.getElementById("app-principal");
+  const n = document.createElement("script");
+  n.textContent = s.textContent;
+  document.body.appendChild(n);
+}
+
+function aviso(html) {
+  const d = document.createElement("div");
+  d.id = "avisoDatos";
+  d.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;max-width:92vw;background:var(--ink,#111);color:#fff;padding:10px 14px;border-radius:12px;font:14px/1.4 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.25)";
+  d.innerHTML = html + ' <button style="margin-left:8px;background:none;border:0;color:#fff;font-weight:700;cursor:pointer" aria-label="Cerrar">✕</button>';
+  d.querySelector("button").onclick = () => d.remove();
+  document.body.appendChild(d);
+}
+
+function pantallaAcceso(supabase, mensaje = "") {
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg,#f6f5f2);padding:24px";
+  d.innerHTML = `
+    <form style="max-width:360px;width:100%;font:16px/1.5 system-ui">
+      <h1 style="margin:0 0 6px">Fondo</h1>
+      <p style="margin:0 0 18px;color:#666">Entra con tu correo. Te mandamos un enlace para acceder sin contraseña.</p>
+      <input type="email" required placeholder="tu@correo.com" autocomplete="email"
+        style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #ccc;border-radius:10px;font:inherit">
+      <button style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600;cursor:pointer">Enviar enlace</button>
+      <p class="estado" style="margin-top:12px;color:#666">${mensaje}</p>
+    </form>`;
+  d.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = d.querySelector("input").value.trim();
+    const est = d.querySelector(".estado");
+    est.textContent = "Enviando…";
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    est.textContent = error ? "No se pudo enviar: " + error.message : "Listo. Abre el enlace que te ha llegado al correo desde este mismo móvil.";
+  };
+  document.body.appendChild(d);
+}
+
+function zonas(a) {
+  const t = a?.datos?.icu_hr_zone_times;
+  if (Array.isArray(t) && t.length) {
+    const z = [0, 0, 0, 0, 0];
+    t.forEach((s, i) => (z[Math.min(4, i)] += Number(s) || 0));
+    const tot = z.reduce((x, y) => x + y, 0);
+    if (tot > 0) return z.map((x) => x / tot);
+  }
+  return [0.65, 0.25, 0.07, 0.03, 0];
+}
+
+/** Serie de 60 días (de más antiguo a hoy), rellenando huecos con el último valor conocido. */
+function serie60(filas, campo, transformar = (x) => x) {
+  const porFecha = new Map(filas.filter((f) => f[campo] != null).map((f) => [f.fecha, transformar(Number(f[campo]))]));
+  if (porFecha.size < 7) return null;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const out = [];
+  let ultimo = null;
+  for (let i = 59; i >= 0; i--) {
+    const d = new Date(hoy);
+    d.setDate(d.getDate() - i);
+    const v = porFecha.get(isoLocal(d));
+    if (v != null) ultimo = v;
+    out.push(v ?? ultimo);
+  }
+  const primero = out.find((v) => v != null);
+  return out.map((v) => v ?? primero);
+}
+
+async function cargar() {
+  if (!C.SUPABASE_URL || !C.SUPABASE_PUBLISHABLE_KEY) {
+    arrancar();
+    aviso("Modo demostración: los datos son simulados hasta conectar tu cuenta.");
+    return;
+  }
+
+  const supabase = createClient(C.SUPABASE_URL, C.SUPABASE_PUBLISHABLE_KEY);
+  window.SUPABASE = supabase;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return pantallaAcceso(supabase);
+
+  const avisos = [];
+  try {
+    // 1. Sincronizar con intervals.icu si hace rato que no se hace
+    const { data: perfil } = await supabase.from("perfiles").select("intervals_ultima_sincronizacion").maybeSingle();
+    const ultima = perfil?.intervals_ultima_sincronizacion ? new Date(perfil.intervals_ultima_sincronizacion) : null;
+    if (!ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3) {
+      const { data: r, error } = await supabase.functions.invoke("sincronizar-intervals", { body: { dias: ultima ? 10 : 365 } });
+      if (error) avisos.push("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
+      else if (!ultima) avisos.push(`Primera sincronización: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches de sueño importadas.`);
+    }
+
+    // 2. Leer los datos guardados
+    const desde = new Date();
+    desde.setDate(desde.getDate() - 120);
+    const [{ data: acts, error: e1 }, { data: bien, error: e2 }] = await Promise.all([
+      supabase.from("actividades").select("fecha,deporte,nombre,tiempo_mov_s,distancia_m,desnivel_m,carga,datos").gte("fecha", isoLocal(desde)).order("fecha"),
+      supabase.from("bienestar").select("fecha,sueno_s,vfc_rmssd,fc_reposo").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5))).order("fecha"),
+    ]);
+    if (e1 || e2) throw e1 || e2;
+
+    const ACTS = acts
+      .filter((a) => DEP[a.deporte] && a.tiempo_mov_s > 0)
+      .map((a) => {
+        const min = a.tiempo_mov_s / 60;
+        return {
+          f: a.fecha,
+          sp: DEP[a.deporte],
+          min,
+          tss: a.carga ?? (min / 60) * 0.72 * 0.72 * 100,
+          km: (a.distancia_m || 0) / 1000,
+          up: Math.round(a.desnivel_m || 0),
+          src: a.datos?.device_name || "intervals.icu",
+          z: zonas(a),
+          nombre: a.nombre,
+        };
+      });
+
+    const w = {
+      s: serie60(bien, "sueno_s", (x) => x / 3600),
+      h: serie60(bien, "vfc_rmssd"),
+      r: serie60(bien, "fc_reposo"),
+    };
+    const faltan = [!w.s && "sueño", !w.h && "VFC", !w.r && "pulso en reposo"].filter(Boolean);
+    if (faltan.length) avisos.push(`Aún no hay al menos 7 días de ${faltan.join(", ")}: esa parte se muestra simulada. Revisa en intervals.icu que esté activada la importación desde Suunto.`);
+
+    const NOMBRES = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza" };
+    const recientes = ACTS.slice(-5).map((a) => ({ t: new Date(a.f + "T12:00").getTime(), txt: `${NOMBRES[a.sp]} ${Math.round(a.min)} min · ${a.km.toFixed(1).replace(".", ",")} km` }));
+    const ultimaNoche = bien.at(-1);
+    if (ultimaNoche) recientes.push({ t: new Date(ultimaNoche.fecha + "T08:00").getTime(), txt: "Sueño, variabilidad y pulso en reposo" });
+
+    window.DATOS_REALES = { acts: ACTS, w, sincronizado: Date.now(), log: recientes.sort((a, b) => a.t - b.t) };
+  } catch (e) {
+    avisos.push("Error al cargar tus datos: " + (e.message || e) + ". Se muestran datos simulados.");
+  }
+  arrancar();
+  if (avisos.length) aviso(avisos.join("<br>"));
+}
+
+cargar();
