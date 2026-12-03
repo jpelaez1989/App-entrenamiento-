@@ -10,6 +10,7 @@ Datos: Suunto Race S y Hammerhead Karoo 2 → intervals.icu → esta app.
 | Sincronizar datos | `supabase/functions/sincronizar-intervals` | Trae entrenos y recuperación (sueño, pulso en reposo, VFC, forma y fatiga) desde intervals.icu. |
 | Recuperación del día | `supabase/functions/_compartido/recuperacion.ts` | Semáforo verde/ámbar/rojo con VFC, pulso en reposo, sueño y sensaciones, y ajuste del entreno del día. |
 | Rutas a medida | `supabase/functions/crear-ruta` | Pide rutas a GraphHopper (circulares o de A a B), elige la que mejor encaja en distancia y desnivel y devuelve el GPX. |
+| Interfaz | `web/` | El diseño del prototipo "Fondo" conectado a tus datos reales (`web/datos-reales.js`). Sin configurar, arranca en modo demostración. Se regenera con `python3 -I herramientas/portar-prototipo.py <prototipo.html> web/index.html`. |
 | Pruebas | `pruebas/logica.test.ts` | `npm test` |
 
 ## Secretos (se guardan en Supabase, nunca en el código ni en el chat)
@@ -19,6 +20,7 @@ Datos: Suunto Race S y Hammerhead Karoo 2 → intervals.icu → esta app.
 
 ## Pendiente
 
-- Interfaz (reutilizando el diseño del prototipo "Fondo").
+- Mapa real en la pantalla de Rutas conectado a `crear-ruta`.
+- Guardar el perfil y el plan en Supabase (ahora quedan en el móvil).
 - Generador del plan semanal.
 - Análisis de recorridos de carrera, material y nutrición.
