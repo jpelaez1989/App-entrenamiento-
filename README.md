@@ -1,0 +1,24 @@
+# App de entrenamiento (versión personal de Jose)
+
+Datos: Suunto Race S y Hammerhead Karoo 2 → intervals.icu → esta app.
+
+## Qué hay hecho
+
+| Pieza | Archivo | Qué hace |
+| --- | --- | --- |
+| Base de datos | `supabase/migrations/0001_esquema.sql` | Perfil, carreras, entrenos, sueño/pulso/VFC, sensaciones, plan, rutas y material. Cada usuario solo ve lo suyo. |
+| Sincronizar datos | `supabase/functions/sincronizar-intervals` | Trae entrenos y recuperación (sueño, pulso en reposo, VFC, forma y fatiga) desde intervals.icu. |
+| Recuperación del día | `supabase/functions/_compartido/recuperacion.ts` | Semáforo verde/ámbar/rojo con VFC, pulso en reposo, sueño y sensaciones, y ajuste del entreno del día. |
+| Rutas a medida | `supabase/functions/crear-ruta` | Pide rutas a GraphHopper (circulares o de A a B), elige la que mejor encaja en distancia y desnivel y devuelve el GPX. |
+| Pruebas | `pruebas/logica.test.ts` | `npm test` |
+
+## Secretos (se guardan en Supabase, nunca en el código ni en el chat)
+
+- `INTERVALS_API_KEY`: intervals.icu → Settings → Developer Settings → API key
+- `GRAPHHOPPER_API_KEY`: graphhopper.com → API Keys
+
+## Pendiente
+
+- Interfaz (reutilizando el diseño del prototipo "Fondo").
+- Generador del plan semanal.
+- Análisis de recorridos de carrera, material y nutrición.

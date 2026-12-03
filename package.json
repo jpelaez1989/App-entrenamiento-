@@ -1,0 +1,8 @@
+{
+  "name": "app-entrenamiento",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test pruebas/logica.test.ts"
+  }
+}
