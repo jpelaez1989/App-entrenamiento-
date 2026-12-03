@@ -78,3 +78,8 @@ test("GPX válido y con caracteres escapados", () => {
   assert.match(g, /<trkpt lat="40.400000" lon="-3.700000"><ele>650.0<\/ele><\/trkpt>/);
   assert.match(g, /Ruta &lt;dura&gt; &amp; bonita/);
 });
+
+test("síntomas del ciclo 3/5 = ámbar; 2/5 no cambia nada", () => {
+  assert.equal(calcularRecuperacion(hoy(60, 48, 8), historial(30, 60, 48), { sintomas_ciclo: 3 }).semaforo, "ambar");
+  assert.equal(calcularRecuperacion(hoy(60, 48, 8), historial(30, 60, 48), { sintomas_ciclo: 2 }).semaforo, "verde");
+});

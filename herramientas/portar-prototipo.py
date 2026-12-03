@@ -53,6 +53,45 @@ def main(origen: str, destino: str) -> None:
         "sincronización real",
     )
 
+    # Entrenador real: usa la función "entrenador" de Supabase si está disponible.
+    t = reemplazar(
+        t,
+        "try{if(window.claude&&claude.use)SAMPLE=",
+        "try{if(window.SAMPLE_REAL)SAMPLE=window.SAMPLE_REAL;else if(window.claude&&claude.use)SAMPLE=",
+        "entrenador real",
+    )
+    # El entrenador no pierde sus propias preguntas: el contexto va delante de la conversación.
+    t = reemplazar(
+        t,
+        "while(h[0].role!=='user')h.shift();h[0]={role:'user',content:contexto()+'\\n\\nMensaje del atleta:\\n'+h[0].content};",
+        "h.unshift({role:'user',content:contexto()+'\\n\\nConversación reciente con el atleta a continuación.'});",
+        "historial del chat",
+    )
+    # Herramienta para guardar lo que responde el atleta.
+    t = reemplazar(
+        t,
+        "tools:[{...TOOL,execute:",
+        "tools:[...(window.registrarRespuestas?[{...TOOL_RESP,execute:i=>window.registrarRespuestas(i)}]:[]),{...TOOL,execute:",
+        "herramienta de respuestas",
+    )
+    t = reemplazar(
+        t,
+        "const TOOL={name:'cambiar_sesion',",
+        "const TOOL_RESP={name:'registrar_respuestas',description:'Guarda lo que el atleta responde a tus preguntas de la mañana (momento manana) o de después de entrenar (momento post). Rellena solo lo que haya dicho.',inputSchema:{type:'object',properties:{momento:{type:'string',enum:['manana','post']},energia:{type:'integer',minimum:1,maximum:5},agujetas:{type:'integer',minimum:1,maximum:5},estres:{type:'integer',minimum:1,maximum:5},motivacion:{type:'integer',minimum:1,maximum:5},sintomas_ciclo:{type:'integer',minimum:0,maximum:5},rpe:{type:'integer',minimum:1,maximum:10},sensaciones:{type:'string'},molestia:{type:'string'},nota:{type:'string'}},required:['momento']}};\n"
+        "async function chequeoEntrenador(){if(!window.SAMPLE_REAL||SAMPLE!==window.SAMPLE_REAL)return;const k=iso(hoy),E=store.get('chequeos',{});let tipo=null,detalle='',clave='';\n"
+        " if(E.manana!==k)tipo='manana';else{const ult=allActs().filter(a=>a.f>=addD(hoy,-1)).pop();if(ult){clave=iso(ult.f)+'|'+Math.round(ult.min);if(E.post!==clave){tipo='post';detalle=`${SPORTN[ult.sp]} de ${fmtMin(ult.min)}, ${dec(ult.km)} km y ${ult.up} m de desnivel${ult.nombre?' (\"'+ult.nombre+'\")':''}`}}}\n"
+        " if(!tipo)return;const pedido=tipo==='manana'?'INICIO DEL DÍA. Escribe tú primero, como su entrenador: saluda por su nombre, comenta en una frase cómo ha dormido y cómo está su recuperación con los datos de esta noche, recuérdale el entreno de hoy y hazle 2 o 3 preguntas cortas (energía de 1 a 5, agujetas o molestias, estrés'+(P.sexo==='m'?', y si registra el ciclo, síntomas de 0 a 5':'')+'). No cambies el plan todavía.':'DESPUÉS DEL ENTRENO. Acaba de terminar: '+detalle+'. Escribe tú primero: comenta en una frase algo concreto de lo que ha hecho y hazle 2 o 3 preguntas (esfuerzo percibido de 1 a 10, sensaciones y si ha notado alguna molestia).';\n"
+        " try{const r=await SAMPLE([{role:'user',content:contexto()+'\\n\\n'+pedido}],{});if(!r.text)return;CHAT.push({role:'assistant',content:r.text});CHAT=CHAT.slice(-30);store.set('chat',CHAT);if(tipo==='manana')E.manana=k;else E.post=clave;store.set('chequeos',E);renderAll()}catch(e){}}\n"
+        "const TOOL={name:'cambiar_sesion',",
+        "pregunta de la mañana y tras entrenar",
+    )
+    t = reemplazar(
+        t,
+        "'Sin IA ahora mismo: respondo con reglas básicas'})();",
+        "'Sin IA ahora mismo: respondo con reglas básicas';chequeoEntrenador()})();",
+        "lanzar el chequeo",
+    )
+
     t = reemplazar(t, "<title>Fondo · prototipo</title>", "<title>Fondo</title>", "título")
     t = reemplazar(t, ' <span class="pill" style="margin-left:6px">Prototipo</span>', "", "etiqueta Prototipo")
     t = reemplazar(t, "Últimos 90 días · atleta de ejemplo", "Últimos 90 días", "subtítulo de datos")

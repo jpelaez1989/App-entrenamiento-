@@ -11,12 +11,14 @@ Datos: Suunto Race S y Hammerhead Karoo 2 → intervals.icu → esta app.
 | Recuperación del día | `supabase/functions/_compartido/recuperacion.ts` | Semáforo verde/ámbar/rojo con VFC, pulso en reposo, sueño y sensaciones, y ajuste del entreno del día. |
 | Rutas a medida | `supabase/functions/crear-ruta` | Pide rutas a GraphHopper (circulares o de A a B), elige la que mejor encaja en distancia y desnivel y devuelve el GPX. |
 | Interfaz | `web/` | El diseño del prototipo "Fondo" conectado a tus datos reales (`web/datos-reales.js`). Sin configurar, arranca en modo demostración. Se regenera con `python3 -I herramientas/portar-prototipo.py <prototipo.html> web/index.html`. |
+| Entrenador (chat) | `supabase/functions/entrenador` | Claude como entrenador personal: pregunta cada mañana y después de cada entreno, guarda las respuestas y puede cambiar sesiones. Necesita el secreto `ANTHROPIC_API_KEY`. |
 | Pruebas | `pruebas/logica.test.ts` | `npm test` |
 
 ## Secretos (se guardan en Supabase, nunca en el código ni en el chat)
 
 - `INTERVALS_API_KEY`: intervals.icu → Settings → Developer Settings → API key
 - `GRAPHHOPPER_API_KEY`: graphhopper.com → API Keys
+- `ANTHROPIC_API_KEY`: platform.claude.com → API Keys (pago por uso)
 
 ## Pendiente
 

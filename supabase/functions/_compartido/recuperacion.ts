@@ -15,6 +15,7 @@ export type Sensaciones = {
   agujetas?: number | null; // 1 (nada) a 5 (muchas)
   estres?: number | null; // 1 (nada) a 5 (mucho)
   molestia?: string | null;
+  sintomas_ciclo?: number | null; // 0 (ninguno) a 5 (muy fuertes), solo si la atleta registra el ciclo
 };
 
 export type Semaforo = "verde" | "ambar" | "rojo";
@@ -131,6 +132,11 @@ export function calcularRecuperacion(
     if (sensaciones.estres != null && sensaciones.estres >= 4) {
       puntos += 1;
       motivos.push("Estás con mucho estrés, y eso también cansa.");
+    }
+    if (sensaciones.sintomas_ciclo != null && sensaciones.sintomas_ciclo >= 3) {
+      // Manual, apartado 11 H: se ajusta por síntomas del día (≥3/5 = señal amarilla), nunca por calendario.
+      puntos += 2;
+      motivos.push("Hoy tienes síntomas del ciclo bastante molestos: mejor bajar la intensidad.");
     }
     if (sensaciones.molestia && sensaciones.molestia.trim()) {
       puntos += 2;

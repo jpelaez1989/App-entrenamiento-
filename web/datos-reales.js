@@ -78,6 +78,56 @@ function serie60(filas, campo, transformar = (x) => x) {
   return out.map((v) => v ?? primero);
 }
 
+/** Entrenador con IA a través de la función "entrenador". Misma forma que usa el prototipo:
+ *  SAMPLE(mensajes, {onText, tools:[{name, description, inputSchema, execute}]}) → {text} */
+function crearEntrenador(supabase) {
+  return async (mensajes, opciones = {}) => {
+    const herramientas = opciones.tools || [];
+    const tools = herramientas.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+    const messages = mensajes.map((m) => ({ role: m.role, content: m.content }));
+    for (let vuelta = 0; vuelta < 5; vuelta++) {
+      const { data, error } = await supabase.functions.invoke("entrenador", { body: { messages, tools } });
+      if (error || data?.error) throw new Error(data?.error || error.message);
+      const texto = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+      if (data.stop_reason !== "tool_use") {
+        opciones.onText?.({ text: texto });
+        return { text: texto };
+      }
+      messages.push({ role: "assistant", content: data.content });
+      const resultados = [];
+      for (const b of data.content.filter((x) => x.type === "tool_use")) {
+        const h = herramientas.find((t) => t.name === b.name);
+        try {
+          resultados.push({ type: "tool_result", tool_use_id: b.id, content: String(h ? await h.execute(b.input) : "Herramienta desconocida") });
+        } catch (e) {
+          resultados.push({ type: "tool_result", tool_use_id: b.id, content: "Error: " + (e.message || e), is_error: true });
+        }
+      }
+      messages.push({ role: "user", content: resultados });
+    }
+    throw new Error("El entrenador no terminó de responder.");
+  };
+}
+
+/** Guarda en la base de datos lo que el atleta responde al entrenador. */
+function crearRegistro(supabase, usuario) {
+  return async (r) => {
+    const fecha = isoLocal(new Date());
+    if (r.momento === "manana") {
+      const fila = { usuario, fecha };
+      for (const k of ["energia", "agujetas", "estres", "motivacion", "sintomas_ciclo"]) if (r[k] != null) fila[k] = r[k];
+      if (r.molestia) fila.molestia = r.molestia;
+      if (r.nota) fila.nota = r.nota;
+      const { error } = await supabase.from("sensaciones").upsert(fila, { onConflict: "usuario,fecha" });
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("valoraciones").insert({ usuario, fecha, rpe: r.rpe ?? null, sensaciones: r.sensaciones ?? null, molestia: r.molestia ?? null, nota: r.nota ?? null });
+      if (error) throw error;
+    }
+    return "Guardado.";
+  };
+}
+
 async function cargar() {
   if (!C.SUPABASE_URL || !C.SUPABASE_PUBLISHABLE_KEY) {
     arrancar();
@@ -89,6 +139,8 @@ async function cargar() {
   window.SUPABASE = supabase;
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return pantallaAcceso(supabase);
+  window.SAMPLE_REAL = crearEntrenador(supabase);
+  window.registrarRespuestas = crearRegistro(supabase, session.user.id);
 
   const avisos = [];
   try {
