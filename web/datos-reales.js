@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js"] : [])];
     for (const f of ficheros) {
       try {
         extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());

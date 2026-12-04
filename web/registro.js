@@ -17,6 +17,9 @@
   function abrir() {
     R = { k: 0, Q: JSON.parse(JSON.stringify(P)), nueva: null };
     R.Q.carreras = R.Q.carreras || [];
+    if (!R.Q.registro) R.Q.deportes = [];
+    R.Q.deportes = R.Q.deportes || [];
+    if (R.Q.deportes.length) window.normalizaDeportes(R.Q);
     R.Q.nombre = R.Q.nombre || "";
     caja.classList.remove("hide");
     document.body.style.overflow = "hidden";
@@ -90,8 +93,7 @@
       <label class="f" for="rAnos">Años entrenando</label><select id="rAnos">${[["0", "Menos de 1"], ["2", "1 a 3"], ["4", "3 a 5"], ["6", "Más de 5"]].map(([v, t]) => `<option value="${v}" ${String(Q.anos) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label class="f">Lesiones que tienes ahora o se te repiten</label><div class="chips">${LESIONES.map((l) => chip("les", l, l, Q.lesiones.includes(l))).join("")}</div>`;
     if (k === 1) b = `
-      <label class="f">Tu deporte principal</label><div class="chips">${Object.entries(DEP).map(([kk, v]) => chip("dep", kk, v.n, Q.dep === kk)).join("")}</div>
-      ${Q.dep === "bici" ? `<label class="f">Especialidad de ciclismo</label><div class="chips">${Object.entries(MOD).map(([kk, v]) => chip("modB", kk, v, (Q.modBici || "carretera") === kk)).join("")}</div>` : ""}
+      ${window.selectorDeportes(Q)}
       <label class="f">¿Qué buscas?</label>${TIPOS.map(([t, n, d]) => `<button type="button" class="opt" data-tipo="${t}" aria-pressed="${Q.tipo === t}"><span class="r"></span><span><b>${n}</b><br><span class="sm mut">${d}</span></span></button>`).join("")}`;
     if (k === 2) b = `
       <label class="f">Días que puedes entrenar</label><div class="chips">${DIAS.map((d, i) => chip("dia", i, d, Q.diasSel.includes(i))).join("")}</div>
@@ -120,6 +122,7 @@
       if (!(peso > 30 && peso < 200)) return msg("Pon tu peso en kilos.");
       Object.assign(Q, { nombre: n, sexo: v("rS"), nac, altura: alt, peso, anos: v("rAnos") });
     }
+    if (R.k === 1 && !Q.deportes.length) return msg("Elige al menos un deporte.");
     if (R.k === 2) {
       if (Q.diasSel.length < 2) return msg("Elige al menos 2 días.");
       Q.horas = +v("rH") || Q.horas;
@@ -152,8 +155,8 @@
       if (g === "les") Q.lesiones = toggle(Q.lesiones, k);
       if (g === "acc") Q.acceso = toggle(Q.acceso, k);
       if (g === "dia") { Q.horas = +document.getElementById("rH")?.value || Q.horas; const n = toggle(Q.diasSel, +k); Q.diasSel = n; if (!n.includes(+Q.largo) && n.length) Q.largo = Math.max(...n); }
-      if (g === "dep") { Q.dep = k; Q.dist = Object.keys(DEP[k].d)[1] || Object.keys(DEP[k].d)[0]; }
-      if (g === "modB") Q.modBici = k;
+      if (g === "deps" && !Q.deportes.length) { Q.deportes = [k]; window.normalizaDeportes(Q); }
+      else if (window.tocaDeportes(Q, g, k)) {}
       if (g === "rcDep") { leerCarreraForm(); R.nueva.dep = k; }
       if (g === "rcMod") { leerCarreraForm(); R.nueva.mod = k; }
       if (R.k === 0) { const keep = { n: document.getElementById("rN")?.value, nac: document.getElementById("rNac")?.value, alt: document.getElementById("rAlt")?.value, peso: document.getElementById("rPeso")?.value }; pinta(); document.getElementById("rN").value = keep.n; document.getElementById("rNac").value = keep.nac; document.getElementById("rAlt").value = keep.alt; document.getElementById("rPeso").value = keep.peso; return; }

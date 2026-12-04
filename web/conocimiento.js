@@ -144,6 +144,8 @@ REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver aba
       : "Aún no has guardado aprendizajes de este atleta: cada vez que descubras algo útil sobre él, guárdalo con la herramienta aprender.";
     return `${ctxBase()}
 
+DEPORTES QUE PRACTICA: ${(P.deportes || [P.dep]).map((d) => (window.DEPORTES || {})[d] || d).join(", ")}; principal: ${(window.DEPORTES || {})[P.dep] || P.dep}${(P.deportes || []).includes("bici") || P.dep === "bici" ? `; ciclismo: ${(P.modsBici || [P.modBici || "carretera"]).map((m) => (window.MODS_BICI || {})[m] || m).join(", ")}` : ""}. Planifica pensando en todos: mantén los secundarios y úsalos como entrenamiento cruzado sin restar a su objetivo principal.
+
 ${METODO}
 
 ${umbralesConfirmados()}
