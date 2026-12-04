@@ -53,8 +53,8 @@ Deno.serve(async (req) => {
 
     // Búsqueda en internet (se ejecuta en los servidores de Anthropic): para comprobar datos de carreras.
     const servidor = [
-      { type: "web_search_20260209", name: "web_search", max_uses: 5 },
-      { type: "web_fetch_20260209", name: "web_fetch", max_uses: 4 },
+      { type: "web_search_20260209", name: "web_search", max_uses: 3 },
+      { type: "web_fetch_20260209", name: "web_fetch", max_uses: 2 },
     ];
     const todas = [...tools, ...servidor] as unknown as Anthropic.Beta.BetaToolUnion[];
 
@@ -63,10 +63,9 @@ Deno.serve(async (req) => {
     const pedir = (msgs: unknown[]) =>
       // En streaming: el SDK rechaza peticiones largas sin streaming.
       client.beta.messages.stream({
-        model: "claude-opus-5-5",
-        max_tokens: 8000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // Haiku 5.5: el modelo barato de Anthropic (0,10 $ por millón de tokens de entrada, 0,50 $ de salida).
+        model: "claude-haiku-5-5",
+        max_tokens: 4000,
         output_config: { effort: "low" },
         system: [{ type: "text", text: PERSONA, cache_control: { type: "ephemeral" } }],
         ...(conWeb ? { tools: todas } : tools.length ? { tools } : {}),
