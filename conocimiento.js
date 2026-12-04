@@ -28,8 +28,50 @@
     },
   };
 
+
+  // Datos oficiales de las carreras, comprobados en internet por el entrenador.
+  const TOOL_CARRERA = {
+    name: "guardar_datos_carrera",
+    description: "Guarda los datos OFICIALES de una carrera del calendario del atleta después de comprobarlos en internet (web oficial, reglamento, ITRA, UTMB, Ironman, federación). Sustituyen a los que metió el atleta si no coinciden.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        nombre_en_calendario: { type: "string", description: "Nombre de la carrera tal como está en su calendario" },
+        nombre_oficial: { type: "string" },
+        fecha: { type: "string", description: "AAAA-MM-DD" },
+        hora_salida: { type: "string" },
+        km: { type: "number" },
+        desnivel_positivo_m: { type: "number" },
+        desnivel_negativo_m: { type: "number" },
+        nado_m: { type: "number" }, bici_km: { type: "number" }, bici_desnivel_m: { type: "number" }, carrera_km: { type: "number" }, carrera_desnivel_m: { type: "number" },
+        tiempo_limite: { type: "string" },
+        cortes: { type: "string", description: "Puntos y horas de corte" },
+        avituallamientos: { type: "string", description: "Dónde están y qué dan" },
+        material_obligatorio: { type: "string" },
+        terreno: { type: "string", description: "Tipo de terreno, tramos técnicos, altitud máxima" },
+        fuentes: { type: "array", items: { type: "string" }, description: "URLs consultadas" },
+        diferencias: { type: "string", description: "Qué no coincidía con lo que metió el atleta" },
+      },
+      required: ["nombre_en_calendario", "fuentes"],
+    },
+    execute: async (i) => {
+      const q = (s) => String(s || "").toLowerCase();
+      const c = P.carreras.find((x) => q(x.nombre) === q(i.nombre_en_calendario)) || P.carreras.find((x) => q(x.nombre).includes(q(i.nombre_en_calendario)) || q(i.nombre_en_calendario).includes(q(x.nombre)));
+      if (!c) return "No encuentro esa carrera en su calendario. Usa el nombre exacto.";
+      if (i.fecha) c.fecha = i.fecha;
+      if (c.dep === "tri" && i.bici_km) c.tri = { nado: i.nado_m || 0, bici: i.bici_km, bdp: i.bici_desnivel_m || 0, carrera: i.carrera_km || 0, cdp: i.carrera_desnivel_m || 0 };
+      else if (i.km) { c.km = i.km; c.dplus = i.desnivel_positivo_m || c.dplus || 0; }
+      const k = c.dep === "tri" ? catTri(c.tri) : c.km ? categoria(c.dep, c.km, c.dplus) : null;
+      if (k) c.dist = k;
+      c.oficial = { ...i, comprobado: iso(hoy) };
+      saveP();
+      setTimeout(() => { try { renderAll(); } catch (_) {} }, 0);
+      return `Guardado: ${c.nombre} con datos oficiales. El plan se ha recalculado.`;
+    },
+  };
+
   const sampleBase = SAMPLE;
-  SAMPLE = (m, o = {}) => sampleBase(m, { ...o, tools: [...(o.tools || []), TOOL_APRENDER] });
+  SAMPLE = (m, o = {}) => sampleBase(m, { ...o, tools: [...(o.tools || []), TOOL_APRENDER, TOOL_CARRERA] });
 
   const fmt = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
   function resumenReal() {
@@ -89,6 +131,12 @@ REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver aba
     return `UMBRALES CONFIRMADOS: ${si.join("; ") || "ninguno"}. SIN CONFIRMAR (los números de arriba son de ejemplo, NO los uses): ${no.join(", ") || "ninguno"}.`;
   }
 
+  function carrerasOficiales() {
+    const C = (proximas?.() || []);
+    if (!C.length) return "";
+    const si = C.filter((c) => c.oficial), no = C.filter((c) => !c.oficial);
+    return `DATOS OFICIALES DE SUS CARRERAS:\n${si.map((c) => `- ${c.nombre}: ${JSON.stringify(c.oficial).slice(0, 700)}`).join("\n") || "- ninguna comprobada todavía"}${no.length ? `\nSIN COMPROBAR EN INTERNET: ${no.map((c) => c.nombre).join(", ")}. Cuando venga al caso, búscalas con web_search, contrasta con fuentes fiables y guárdalas con guardar_datos_carrera.` : ""}`;
+  }
   const ctxBase = contexto;
   contexto = () => {
     const ap = P.aprendizajes.length
@@ -104,8 +152,27 @@ ${resumenReal()}
 
 ${criterioPrueba()}
 
+${carrerasOficiales()}
+
 ${ap}
 
 FORMA DE TRABAJAR: eres un entrenador especialista en asfalto, trail, ultrafondo, ciclismo y triatlón hasta Ironman. Decide con sus datos reales de arriba (volumen, tiradas largas, desnivel, pulso, sueño, variabilidad) y con lo que ya has aprendido de él; si un dato no está, dilo y pregúntalo en vez de inventarlo. Cuando compares lo planificado con lo que hizo de verdad, explica la diferencia y ajusta.`;
   };
+
+  let comprobando = false;
+  async function comprobarCarreras() {
+    if (comprobando || P.entrevista !== "hecha") return;
+    const c = (proximas?.() || []).find((x) => !x.oficial && !x.buscada);
+    if (!c) return;
+    comprobando = true;
+    c.buscada = iso(hoy);
+    saveP();
+    try {
+      const r = await SAMPLE([{ role: "user", content: contexto() + `\n\nCOMPRUEBA ESTA CARRERA QUE ACABA DE AÑADIR: ${c.nombre} (${DEP[c.dep].n}, ${distTxt(c)}, ${c.fecha}). Búscala en internet en fuentes fiables, guarda los datos oficiales con guardar_datos_carrera y escríbele en 2-4 frases qué has comprobado, qué no coincidía y qué significa para su preparación.` }], {});
+      if (r.text) { CHAT.push({ role: "assistant", content: r.text }); CHAT = CHAT.slice(-30); store.set("chat", CHAT); renderAll(); }
+    } catch (_) {}
+    comprobando = false;
+  }
+  document.getElementById("cfForm")?.addEventListener("submit", () => setTimeout(comprobarCarreras, 300));
+  setTimeout(comprobarCarreras, 4000);
 })();
