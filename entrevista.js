@@ -152,6 +152,10 @@
     if (i.entrevista_completa) {
       P.entrevista = "hecha";
       window.ENTREVISTA_PENDIENTE = false;
+      // Hoy ya habéis hablado: el seguimiento diario empieza mañana.
+      const E = store.get("chequeos", {});
+      E.manana = iso(hoy);
+      store.set("chequeos", E);
       hechos.push("entrevista completada");
     }
     P.real = 1;
@@ -175,7 +179,7 @@
   const ENTREVISTA = `
 
 ENTREVISTA INICIAL PENDIENTE. Todavía no conoces bien a este atleta: los datos de perfil y el plan de arriba son PROVISIONALES y pueden ser de ejemplo. No cambies entrenos ni des el plan por bueno hasta terminar la entrevista.
-Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 3 preguntas por mensaje, y comenta brevemente cada respuesta antes de seguir. Usa lo que ya ves en sus datos del reloj (entrenos de los últimos meses, sueño, pulso, variabilidad) para preguntar con criterio y confirmar en vez de preguntar lo obvio.
+Es vuestra PRIMERA REUNIÓN: no le conoces de nada. No le preguntes qué tal ha dormido ni le hables del entreno de hoy ni de su recuperación; eso será el seguimiento diario cuando ya tenga plan. Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 3 preguntas por mensaje, y comenta brevemente cada respuesta antes de seguir. Usa lo que ya ves en sus datos del reloj (entrenos de los últimos meses, sueño, pulso, variabilidad) para preguntar con criterio y confirmar en vez de preguntar lo obvio.
 Bloques, en este orden:
 1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
 2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente. Si hace montaña o ultras: la prueba más larga que ha terminado (km, desnivel y horas), cuántas horas seguidas aguanta hoy, si ha corrido de noche, si usa bastones y cómo le fue comiendo en carreras largas.
@@ -186,7 +190,7 @@ Bloques, en este orden:
 7. Medios y material: piscina, rodillo, gimnasio, montaña o pista cerca, potenciómetro, y qué zapatillas, bicis y material usa (guárdalo con guardar_material). Dile que puede mandarte fotos de su material y de la comida deportiva que compra.
 8. Vida: trabajo y horarios, sueño, estrés, y cómo se lleva con geles, comidas en carrera y alergias. Si es mujer: si quiere registrar el ciclo, anticonceptivo hormonal y etapa (embarazo, posparto, menopausia).
 9. Preferencias: qué le motiva, qué entrenos le gustan o le aburren, si quiere fuerza.
-Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, resume en pocas frases cómo vas a enfocar su entrenamiento, llama a guardar_perfil con entrevista_completa=true y pregúntale si está de acuerdo.`;
+Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, llama a guardar_perfil con entrevista_completa=true y preséntale SU PLAN construido desde cero con lo que te ha contado: cómo se organiza la temporada por bloques hasta cada carrera, cómo será su semana tipo (qué día cada cosa y por qué) y qué es lo más importante de las próximas 4 semanas. Dile que lo tiene en Plan y que a partir de mañana le escribirás cada día para ver cómo está y ajustar. Pregúntale si está de acuerdo.`;
   const SIEMPRE = `
 
 LA ENTREVISTA INICIAL YA ESTÁ HECHA: no la repitas ni vuelvas a preguntar lo que ya está en la ficha. Si falta un dato concreto, pregúntalo en una sola frase cuando venga al caso.
@@ -219,14 +223,17 @@ Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objeti
   pintaAviso();
 
   async function empezarEntrevista() {
-    if (P.entrevista === "hecha" || !SAMPLE || CHAT.some((m) => m.entrevista)) return;
+    if (P.entrevista === "hecha" || !SAMPLE || CHAT.some((m) => m.entrevista2)) return;
+    // Primera reunión: el chat empieza limpio, sin saludos de mañana anteriores.
+    CHAT = [];
+    store.set("chat", CHAT);
     try {
       const r = await SAMPLE(
-        [{ role: "user", content: contexto() + "\n\nEMPIEZA AHORA LA ENTREVISTA. Escribe tú primero: preséntate como su entrenador, explica en una frase que antes de montar su plan necesitas conocerle bien, comenta algo concreto que ya ves en sus datos del reloj y haz las preguntas del bloque 1." }],
+        [{ role: "user", content: contexto() + "\n\nEMPIEZA AHORA LA ENTREVISTA. Es la primera vez que habláis. Escribe tú primero: preséntate como su entrenador, dile que vais a construir su plan desde cero a partir de lo que te cuente y de su historial de entrenos, que primero quieres conocerle bien y que serán unas preguntas por bloques. No menciones el sueño de anoche, la recuperación ni el entreno de hoy. Termina con las preguntas del bloque 1." }],
         {},
       );
       if (!r.text) return;
-      CHAT.push({ role: "assistant", content: r.text, entrevista: true });
+      CHAT.push({ role: "assistant", content: r.text, entrevista2: true });
       CHAT = CHAT.slice(-30);
       store.set("chat", CHAT);
       renderAll();
