@@ -136,6 +136,9 @@
     saveP();
     cerrar();
     try { renderAll(); } catch (_) {}
+    // La entrevista empieza de nuevo, ya con los datos del registro.
+    CHAT = [];
+    store.set("chat", CHAT);
     location.hash = "chat";
     window.empezarEntrevista?.();
   }
