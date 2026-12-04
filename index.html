@@ -12,7 +12,8 @@
    PICTURE: la sesión de hoy como tarjeta de color del deporte; anillo de recuperación; perfil de montaña relleno
    COLOUR and TYPE: blanco limpio, tinta casi negra, naranja #ff5a1f; violeta bici, azul agua; Barlow Condensed para cifras, DM Sans para texto
    LAYOUT: una columna de 520px, mucho aire, tarjetas sin relleno gris, subsecciones con selector; barra de 5 pestañas */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--sf:light-dark(#ffffff,#17191c);--soft:light-dark(#f5f5f4,#1d2024);--line:light-dark(#ebebea,#2a2d32);--ink:light-dark(#141518,#f3f3f2);--mut:light-dark(#6b6e74,#9ea2a9);--acc:#ff5a1f;--acc-ink:light-dark(#c8400f,#ff875c);--run:#ff5a1f;--bike:#6a4cff;--swim:#1a8cff;--str:#8a8f98;--ok:light-dark(#178a4c,#4cc584);--warn:light-dark(#a86400,#ffb547);--bad:light-dark(#d23b16,#ff7b5c)}
+:root{color-scheme:light dark;--bg:#ffffff;--sf:#ffffff;--soft:#f5f5f4;--line:#ebebea;--ink:#141518;--mut:#6b6e74;--acc:#ff5a1f;--acc-ink:#c8400f;--run:#ff5a1f;--bike:#6a4cff;--swim:#1a8cff;--str:#8a8f98;--ok:#178a4c;--warn:#a86400;--bad:#d23b16}
+@media (prefers-color-scheme: dark){:root{--bg:#0e0f11;--sf:#17191c;--soft:#1d2024;--line:#2a2d32;--ink:#f3f3f2;--mut:#9ea2a9;--acc-ink:#ff875c;--ok:#4cc584;--warn:#ffb547;--bad:#ff7b5c}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -309,7 +310,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04b";
+window.VERSION_APP = "2026-12-04c";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -338,8 +339,8 @@ window.VERSION_APP = "2026-12-04b";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04b"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04b"></script>
+<script src="config.js?v=2026-12-04c"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04c"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
