@@ -232,6 +232,7 @@ async function cargar() {
     if (!ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3) {
       const { data: r, error } = await supabase.functions.invoke("sincronizar-intervals", { body: { dias: ultima ? 10 : 365 } });
       if (error) avisos.push("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
+      if (!error && Array.isArray(r?.material) && r.material.length) window.RELOJ = { ...(window.RELOJ || {}), material: r.material };
       else if (!ultima) avisos.push(`Primera sincronización: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches de sueño importadas.`);
     }
 
