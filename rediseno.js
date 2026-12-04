@@ -67,4 +67,28 @@
   const base = renderHoy;
   renderHoy = function () { base(); pintaCarrera(); pintaHero(); pintaSemana(); };
   pintaCarrera(); pintaHero(); pintaSemana();
+  // Perfil: en la app real, cada dato dice de dónde sale y no se inventa nada.
+  if (window.SUPABASE && typeof renderPerfil === "function") {
+    const rp = renderPerfil;
+    renderPerfil = function () {
+      rp();
+      const el = document.getElementById("auto");
+      if (!el) return;
+      const S = AUTO.src || {}, SIN = "sin dato todavía: díselo al entrenador";
+      const v = (k, txt) => (S[k] ? [txt, S[k], true] : ["—", SIN, false]);
+      const filas = [
+        ["Edad", edad() + " años", "de tu fecha de nacimiento", true],
+        ["Pulso máximo", ...v("fcmax", AUTO.fcmax + " ppm")],
+        ["Pulso en reposo", ...v("fcrep", AUTO.fcrep + " ppm")],
+        ["Umbral (carrera)", ...v("umbral", AUTO.umbral + " /km" + (S.umbralFc ? " · " + AUTO.umbralFc + " ppm" : ""))],
+        ...(P.dep === "bici" || P.dep === "tri" ? [["Potencia umbral (FTP)", ...v("ftp", AUTO.ftp + " W · " + dec(AUTO.ftp / P.peso) + " W/kg")]] : []),
+        ...(P.dep === "tri" ? [["Ritmo natación", ...v("css", AUTO.css + " /100 m")]] : []),
+        ["Índice de masa corporal", dec(P.peso / (P.altura / 100) ** 2), "de tu altura y peso", true],
+      ];
+      el.innerHTML = filas.map(([a, b, c, ok]) => `<div class="kv"><span><b>${a}</b><span class="src"${ok ? "" : ' style="color:var(--mut)"'}>${esc(c)}</span></span><span class="v num" style="font-size:22px">${esc(b)}</span></div>`).join("");
+      const h = el.closest(".card")?.querySelector("h2"); if (h) h.textContent = "Tus umbrales";
+      const p = el.previousElementSibling;
+      if (p && p.tagName === "P") p.textContent = "Cada dato dice de dónde sale. Lo que le cuentes al entrenador manda sobre lo que lea de intervals.icu.";
+    };
+  }
 })();
