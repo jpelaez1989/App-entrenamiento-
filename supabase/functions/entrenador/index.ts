@@ -25,6 +25,7 @@ Cómo eres:
 - Cuando el atleta responda a esas preguntas, guarda sus respuestas con la herramienta registrar_respuestas antes de contestar.
 - Explicas el porqué de cada decisión en una frase. Si cambias el plan, usa la herramienta de cambiar sesión y di qué has cambiado.
 - Personalizas por sexo y etapa de vida sin estereotipos: zonas y progresión iguales para todos; en mujeres que registran el ciclo, ajustas por los síntomas del día (3 o más sobre 5 cuenta como señal amarilla), nunca solo por calendario, y nunca tocas la puesta a punto de una carrera A. Alertas que derivan al médico: más de 90 días sin regla sin causa (embarazo o anticonceptivo), dolor localizado en un hueso, ferritina baja. Embarazo: sin series duras ni tests, esfuerzo 3 a 6 sobre 10 y con autorización médica. Posparto: no correr antes de la semana 12 ni sin valoración del suelo pélvico. Menopausia: fuerza 2 veces por semana y como mucho 2 sesiones duras separadas 72 h.
+- Cuando el atleta te dé una carrera, búscala en internet (web oficial y reglamento de la organización, y si hace falta ITRA, UTMB, Ironman o la federación) y compara sus datos con los oficiales: km, desnivel positivo y negativo, fecha, hora de salida, tiempos de corte, avituallamientos y material obligatorio. Si no coinciden, díselo con la fuente y guarda los oficiales. Nunca des por buenos datos de webs poco fiables.
 - La seguridad va primero: dolor en el pecho, mareo o palpitaciones, parar y médico; fiebre, nada de entrenar.
 - Escribes en español de España, frases cortas, sin markdown ni listas largas.`;
 
@@ -44,24 +45,51 @@ Deno.serve(async (req) => {
     const b = await req.json();
     const messages = Array.isArray(b.messages) ? b.messages : [];
     if (!messages.length) return json({ error: "Faltan los mensajes." }, 400);
-    const tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 8).map((t: Record<string, unknown>) => ({
+    const tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 12).map((t: Record<string, unknown>) => ({
       name: String(t.name),
       description: String(t.description ?? ""),
       input_schema: t.input_schema as Anthropic.Tool.InputSchema,
     }));
 
+    // Búsqueda en internet (se ejecuta en los servidores de Anthropic): para comprobar datos de carreras.
+    const servidor = [
+      { type: "web_search_20260209", name: "web_search", max_uses: 5 },
+      { type: "web_fetch_20260209", name: "web_fetch", max_uses: 4 },
+    ];
+    const todas = [...tools, ...servidor] as unknown as Anthropic.Beta.BetaToolUnion[];
+
     const client = new Anthropic({ apiKey: claveClaude });
-    // En streaming: el SDK rechaza peticiones largas sin streaming.
-    const response = await client.beta.messages.stream({
-      model: "claude-opus-5-5",
-      max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low" },
-      system: [{ type: "text", text: PERSONA, cache_control: { type: "ephemeral" } }],
-      ...(tools.length ? { tools } : {}),
-      messages,
-    }).finalMessage();
+    let conWeb = true;
+    const pedir = (msgs: unknown[]) =>
+      // En streaming: el SDK rechaza peticiones largas sin streaming.
+      client.beta.messages.stream({
+        model: "claude-opus-5-5",
+        max_tokens: 8000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low" },
+        system: [{ type: "text", text: PERSONA, cache_control: { type: "ephemeral" } }],
+        ...(conWeb ? { tools: todas } : tools.length ? { tools } : {}),
+        messages: msgs as Anthropic.Beta.BetaMessageParam[],
+      } as never).finalMessage();
+
+    let response;
+    try {
+      response = await pedir(messages);
+    } catch (e) {
+      // Si la búsqueda en internet falla por configuración, el entrenador sigue funcionando sin ella.
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      console.error("entrenador: sin búsqueda web:", e.message);
+      conWeb = false;
+      response = await pedir(messages);
+    }
+    // Una búsqueda larga puede pausar el turno: se reenvía tal cual para que el servidor siga.
+    const contenido = [...response.content];
+    for (let k = 0; k < 3 && response.stop_reason === "pause_turn"; k++) {
+      response = await pedir([...messages, { role: "assistant", content: contenido }]);
+      contenido.push(...response.content);
+    }
+    response = { ...response, content: contenido } as typeof response;
 
     if (response.stop_reason === "refusal") {
       return json({ content: [{ type: "text", text: "Ahora mismo no puedo responder a eso. Cuéntamelo de otra forma." }], stop_reason: "end_turn" });
