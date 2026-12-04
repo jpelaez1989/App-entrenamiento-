@@ -63,3 +63,54 @@
     try { document.querySelectorAll("#chatLog .msg.a").forEach((m) => { m.innerHTML = formato(m.innerHTML); }); } catch (e) { window.anotaFallo?.("visual-chat", e); }
   };
 }
+
+// ---------- Datos: tarjetas, lista de entrenos y seguridad legible ----------
+{
+  const SPI = { run: "🏃", bike: "🚴", swim: "🏊", str: "🏋️" };
+  const dEnt = document.getElementById("d-entrenos");
+  const lista = document.createElement("div");
+  lista.id = "actLista";
+  dEnt?.prepend(lista);
+
+  function pintaEntrenos() {
+    const A = allActs().slice().reverse().slice(0, 60);
+    if (!A.length) { lista.innerHTML = `<div class="card" style="text-align:center"><p class="mut">Aún no hay entrenos. Conecta tu reloj a intervals.icu y aparecerán aquí.</p></div>`; return; }
+    let html = "", semAct = "";
+    A.forEach((a) => {
+      const ini = addD(a.f, -dow(a.f)), k = iso(ini);
+      if (k !== semAct) {
+        semAct = k;
+        const S = allActs().filter((x) => x.f >= ini && x.f < addD(ini, 7));
+        html += `<div class="actSem"><b>${+ini === +lunes ? "Esta semana" : "Semana del " + ini.getDate() + " " + MESES[ini.getMonth()]}</b><span>${fmtMin(S.reduce((s, x) => s + x.min, 0))} · ${S.length} ${S.length === 1 ? "entreno" : "entrenos"}</span></div>`;
+      }
+      const datos = [fmtMin(a.min), a.km > 0.1 ? dec(a.km) + " km" : "", a.up > 0 ? "+" + Math.round(a.up) + " m" : "", a.fc ? a.fc + " ppm" : ""].filter(Boolean);
+      html += `<div class="act" style="--c:${SPC[a.sp] || "#b7bcc4"}"><span class="ai">${SPI[a.sp] || "•"}</span><span class="ac"><b>${esc(a.nombre || SPORTN[a.sp] || "Entreno")}</b><small>${DIASL[dow(a.f)]} ${a.f.getDate()} ${MESES[a.f.getMonth()]}${a.src ? " · " + esc(a.src) : ""}</small><span class="ad">${datos.map((x) => `<span>${esc(x)}</span>`).join("")}</span></span></div>`;
+    });
+    lista.innerHTML = html;
+  }
+
+  function pintaSeguridad() {
+    const el = document.getElementById("segLista");
+    if (!el) return;
+    const sinSueno = window.SUPABASE && (!window.SIN_SALUD || window.SIN_SALUD.includes("sueño"));
+    const filas = seguridad().filter((f) => !(sinSueno && /Sueño/.test(f[0])));
+    const E = window.estadoCarga ? estadoCarga() : null;
+    if (E && E.tope) filas.unshift(["Tope semanal", `${fmtMin(E.hecho)} hechos esta semana · tope ${fmtMin(E.tope)}`, "ok", "Como mucho un 10 % más que tus semanas recientes"]);
+    const R = window.riesgoLesion ? riesgoLesion() : [];
+    if (R.length) filas.unshift(["Riesgo de lesión", R.join(", "), R.length >= 2 ? "mal" : "aviso", "Aviso cuando se juntan dos señales"]);
+    el.innerHTML = filas.map(([n, v, e, l]) => `<div class="segF ${e}"><div class="sf1"><b>${esc(n)}</b><span class="tag ${e === "ok" ? "ok" : "chg"}">${e === "ok" ? "Bien" : e === "aviso" ? "Aviso" : "Corregido"}</span></div><div class="sf2">${esc(v)}</div><div class="sf3">${esc(l)}</div></div>`).join("");
+  }
+
+  const bDesc = document.querySelector('#datSeg [data-k="sueno"]');
+  if (bDesc) bDesc.textContent = "Sueño";
+  const rdV = renderDatos;
+  renderDatos = function () {
+    rdV();
+    try {
+      if (datTab === "entrenos") pintaEntrenos();
+      if (datTab === "seg") pintaSeguridad();
+      const sem = document.getElementById("semanas");
+      if (datTab === "volumen" && sem && sem.lastElementChild) sem.lastElementChild.classList.add("actual");
+    } catch (e) { window.anotaFallo?.("visual-datos", e); }
+  };
+}

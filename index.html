@@ -311,7 +311,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04p";
+window.VERSION_APP = "2026-12-04q";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -340,8 +340,8 @@ window.VERSION_APP = "2026-12-04p";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04p"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04p"></script>
+<script src="config.js?v=2026-12-04q"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04q"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
@@ -634,7 +634,7 @@ function semaforo(){const ln=HRV60.map(Math.log),m60=avg(ln),sd=Math.sqrt(avg(ln
 // Límites de seguridad (apartado 11 E)
 function seguridad(){const acts=allActs(),c=carga(),L=90,runs=acts.filter(a=>a.sp==='run'&&a.f>=addD(hoy,-30)),larga30=Math.max(0,...runs.map(a=>a.min)),{out}=planSemana(),lp=Math.max(0,...out.filter(s=>s.sp==='run'&&!s.race).map(s=>s.min));
  const day=[];for(let i=6;i>=0;i--){const d=addD(hoy,-i-1);day.push(acts.filter(a=>+a.f===+d).reduce((s,a)=>s+a.tss,0))}const mu=avg(day),sdd=Math.sqrt(avg(day.map(v=>(v-mu)**2)))||1,mono=mu/sdd;
- const z=[0,0,0,0,0];acts.filter(a=>a.f>=addD(hoy,-14)).forEach(a=>a.z.forEach((p,i)=>z[i]+=p*a.min));const z1=(z[0]+z[1])/(z.reduce((x,y)=>x+y,0)||1)*100;
+ const z=[0,0,0,0,0];acts.filter(a=>a.f>=addD(hoy,-14)).forEach(a=>(a.z||[]).forEach((p,i)=>z[i]+=p*a.min));const z1=(z[0]+z[1])/(z.reduce((x,y)=>x+y,0)||1)*100;
  const ramp=c.ctl[L]-c.ctl[L-7],acwr=c.atl[L]/c.ctl[L],tsb=c.tsb[L],s7=avg(SUENO.slice(-7));
  return[['Tirada más larga',`${fmtMin(lp)} planificada · la más larga de 30 días: ${fmtMin(larga30)}`,lp<=larga30*1.1+1?'ok':'mal','Máximo 110 %'],
   ['Subida de forma',`${ramp>=0?'+':''}${dec(ramp)} puntos en 7 días`,ramp<=6?'ok':'aviso','Máximo 5–7 por semana'],
@@ -762,7 +762,7 @@ function renderDatos(){if(datTab==='seg')$('segLista').innerHTML=seguridad().map
  if(datTab==='volumen'){const wk=[];for(let k=9;k>=0;k--){const a=addD(lunes,-7*k),b=addD(a,7),s={run:0,bike:0,swim:0};acts.filter(x=>x.f>=a&&x.f<b).forEach(x=>s[x.sp]=(s[x.sp]||0)+x.min/60);wk.push([a,s])}
   const mx=Math.max(...wk.map(([,s])=>s.run+s.bike+s.swim),1);
   $('semanas').innerHTML=wk.map(([a,s])=>{const t=s.run+s.bike+s.swim;return`<div style="display:grid;grid-template-columns:52px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:9px 0;font-size:14px"><span class="mut">${a.getDate()} ${MESES[a.getMonth()]}</span><div class="bar" style="width:${Math.max(2,t/mx*100)}%">${['run','bike','swim'].map(k=>s[k]?`<i style="width:${s[k]/t*100}%;background:${SPC[k]}"></i>`:'').join('')}</div><span class="n">${dec(t)} h</span></div>`}).join('');
-  const z=[0,0,0,0,0];acts.filter(x=>x.f>=addD(hoy,-28)).forEach(x=>x.z.forEach((p,i)=>z[i]+=p*x.min));const zt=avg(z)*5||1,zc=['#b7bcc4','var(--swim)','var(--ok)','#ff9a1f','var(--acc)'];
+  const z=[0,0,0,0,0];acts.filter(x=>x.f>=addD(hoy,-28)).forEach(x=>(x.z||[]).forEach((p,i)=>z[i]+=p*x.min));const zt=avg(z)*5||1,zc=['#b7bcc4','var(--swim)','var(--ok)','#ff9a1f','var(--acc)'];
   $('zonas').innerHTML=z.map((v,i)=>`<div style="display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:10px;align-items:center;margin:9px 0;font-size:14px"><span>${ZONAS[i][0]} ${ZONAS[i][1].toLowerCase()}</span><div class="bar"><i style="width:${v/zt*100}%;background:${zc[i]}"></i></div><span class="n">${Math.round(v/zt*100)} %</span></div>`).join('')+`<p class="sm mut" style="margin-top:10px">${(z[0]+z[1])/zt>.75?'Bien: casi todo en suave, como debe ser (~80 %).':'Demasiado tiempo en intensidad media: suaviza los rodajes.'}</p>`}
  if(datTab==='sueno'){$('dSue').textContent=dec(avg(SUENO))+' h';$('dHrv').textContent=Math.round(HRV[13])+' ms';const sv=$('svgSueno'),W=sv.clientWidth,H=sv.clientHeight;if(W){const bw=(W-8)/14;let g='';
   SUENO.forEach((h,i)=>{const bh=h/10*(H-26);g+=`<rect x="${4+i*bw+3}" y="${H-20-bh}" width="${bw-6}" height="${bh}" rx="5" fill="${h<6.5?'var(--acc)':'var(--swim)'}" opacity=".8"/>`;if(i%2===0)g+=`<text x="${4+i*bw+bw/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--mut)">${addD(hoy,i-13).getDate()}</text>`});
