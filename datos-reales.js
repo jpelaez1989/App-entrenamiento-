@@ -132,6 +132,39 @@ function elegirModo(messages, opciones) {
   return "diario";
 }
 
+// Conectar intervals.icu con la clave propia de cada atleta (se guarda solo en su fila de perfiles).
+window.formIntervals = () => `<div class="card" id="ivCaja" style="margin-top:12px">
+  <b>Conecta tu intervals.icu</b>
+  <p class="sm mut" style="margin:6px 0 10px">1. Crea una cuenta gratis en intervals.icu y conecta tu reloj (Garmin, Suunto, Coros, Polar…) y Strava si lo usas.<br>2. En intervals.icu entra en Settings › Developer Settings y pulsa "Generate API Key".<br>3. Copia la clave y pégala aquí.</p>
+  <input id="ivClave" placeholder="Tu API Key de intervals.icu" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button type="button" class="acc" id="ivGuardar" style="width:100%;margin-top:10px">Conectar</button>
+  <p class="sm" id="ivMsg" style="margin-top:8px"></p></div>`;
+document.addEventListener("click", async (e) => {
+  if (e.target.id !== "ivGuardar") return;
+  const clave = (document.getElementById("ivClave")?.value || "").trim();
+  const msg = document.getElementById("ivMsg");
+  if (clave.length < 10) { msg.textContent = "Pega la clave completa."; return; }
+  e.target.disabled = true; msg.textContent = "Conectando y trayendo tus datos de un año… puede tardar un minuto.";
+  const sb = window.SUPABASE;
+  const { error } = await sb.from("perfiles").upsert({ id: window.USUARIO, intervals_clave: clave });
+  if (error) { msg.textContent = "No se pudo guardar: " + error.message; e.target.disabled = false; return; }
+  const { data: r, error: e2 } = await sb.functions.invoke("sincronizar-intervals", { body: { dias: 365 } });
+  if (e2 || r?.error) {
+    await sb.from("perfiles").upsert({ id: window.USUARIO, intervals_clave: null });
+    msg.textContent = "intervals.icu no acepta esa clave. Revisa que la has copiado entera.";
+    e.target.disabled = false;
+    return;
+  }
+  if (e.target.closest("#alta")) {
+    // En pleno registro no se recarga (se perderían los datos): se recarga al terminarlo.
+    window.RECARGAR_TRAS_REGISTRO = true;
+    msg.textContent = `Conectado: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches importadas. Ya puedes seguir.`;
+    return;
+  }
+  msg.textContent = `Conectado: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches importadas. Recargando…`;
+  setTimeout(() => location.reload(), 1500);
+}, true);
+
 function crearEntrenador(supabase) {
   return async (mensajes, opciones = {}) => {
     const herramientas = opciones.tools || [];
@@ -233,6 +266,7 @@ async function cargar() {
       const { data: r, error } = await supabase.functions.invoke("sincronizar-intervals", { body: { dias: ultima ? 10 : 365 } });
       if (error) avisos.push("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
       if (!error && Array.isArray(r?.material) && r.material.length) window.RELOJ = { ...(window.RELOJ || {}), material: r.material };
+      else if (r?.sin_conexion) window.SIN_INTERVALS = true;
       else if (!ultima) avisos.push(`Primera sincronización: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches de sueño importadas.`);
     }
 
