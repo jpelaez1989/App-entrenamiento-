@@ -307,8 +307,39 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 <div id="guia" class="hide" role="dialog" aria-modal="true" aria-label="Entreno guiado"></div>
 <div id="alta" class="hide" role="dialog" aria-modal="true" aria-label="Alta de atleta"></div>
 
-<script src="config.js"></script>
-<script type="module" src="datos-reales.js"></script>
+<script>
+// Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
+window.VERSION_APP = "2026-12-04b";
+(function () {
+  function caja(titulo, detalle) {
+    if (document.getElementById("errorApp")) return;
+    var d = document.createElement("div");
+    d.id = "errorApp";
+    d.style.cssText = "position:fixed;left:12px;right:12px;top:max(14px,env(safe-area-inset-top));z-index:9999;background:#2a1410;color:#fff;border:1px solid #ff5a1f;border-radius:16px;padding:14px 16px;font:14px/1.45 system-ui;box-shadow:0 10px 30px rgba(0,0,0,.4)";
+    d.innerHTML = "<b style='font-size:16px'>" + titulo + "</b><div style='opacity:.8;margin:6px 0 10px;word-break:break-word'></div><button style='background:#ff5a1f;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:600 15px system-ui'>Recargar la app</button>";
+    d.querySelector("div").textContent = detalle || "";
+    d.querySelector("button").onclick = function () { location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+    (document.body || document.documentElement).appendChild(d);
+  }
+  window.errorApp = caja;
+  window.addEventListener("error", function (e) {
+    if (window.APP_OK || !e.message) return;
+    var donde = window.lugarError ? window.lugarError(e.lineno) : "";
+    caja("La app no ha podido arrancar", e.message + (donde ? " (" + donde + ")" : "") + ". Haz una captura y mándamela.");
+  });
+  setTimeout(function () { if (!window.APP_OK) caja("La app está tardando en cargar", "Comprueba la conexión y pulsa recargar."); }, 20000);
+  // ¿Hay una versión más nueva publicada? Se compara con la página del servidor sin caché.
+  fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+    var m = t.match(/VERSION_APP = "([^"]+)"/);
+    if (m && m[1] !== window.VERSION_APP && sessionStorage.getItem("fondo.recarga") !== m[1]) {
+      sessionStorage.setItem("fondo.recarga", m[1]);
+      location.replace(location.pathname + "?v=" + m[1] + location.hash);
+    }
+  }).catch(function () {});
+})();
+</script>
+<script src="config.js?v=2026-12-04b"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04b"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
