@@ -98,6 +98,18 @@ function serie60(filas, campo, transformar = (x) => x) {
 
 /** Entrenador con IA a través de la función "entrenador". Misma forma que usa el prototipo:
  *  SAMPLE(mensajes, {onText, tools:[{name, description, inputSchema, execute}]}) → {text} */
+/** Perfil vacío de un atleta nuevo: lo rellena el entrenador en la entrevista. */
+function fichaNueva(reiniciado) {
+  const d = new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10);
+  return {
+    nombre: "", sexo: "h", nac: "1990-01-01", altura: 175, peso: 70, anos: "2", sudor: "1",
+    tipo: "forma", dep: "asfalto", dist: "10K", fecha: d, meta: "", marcaD: "10K", marcaObj: "", fechaM: d,
+    diasSel: [1, 3, 5, 6], largo: 6, horas: 5, acceso: [], lesiones: [], notas: "", geles: "bien", alergias: "",
+    carreras: [], material: [], despensa: [], aprendizajes: [], fisio: {}, entrevista: "pendiente",
+    ...(reiniciado ? { reiniciado } : {}), actualizado: Date.now(),
+  };
+}
+
 function crearEntrenador(supabase) {
   return async (mensajes, opciones = {}) => {
     const herramientas = opciones.tools || [];
@@ -165,9 +177,17 @@ async function cargar() {
   try {
     const { data: f } = await supabase.from("perfiles").select("ficha, reloj").maybeSingle();
     window.RELOJ = f?.reloj || null;
-    const local = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
-    if (f?.ficha && (!local || (f.ficha.actualizado || 0) > (local.actualizado || 0))) {
+    let local = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
+    // Perfil reiniciado desde la nube: se borra todo lo guardado en este móvil y se empieza de cero.
+    if (f?.ficha?.solo_reinicio && local?.reiniciado !== f.ficha.reiniciado) {
+      Object.keys(localStorage).filter((k) => k.startsWith("fondo3.")).forEach((k) => localStorage.removeItem(k));
+      local = null;
+      localStorage.setItem("fondo3.perfil", JSON.stringify(fichaNueva(f.ficha.reiniciado)));
+    } else if (f?.ficha && !f.ficha.solo_reinicio && (!local || (f.ficha.actualizado || 0) > (local.actualizado || 0))) {
       localStorage.setItem("fondo3.perfil", JSON.stringify(f.ficha));
+    } else if (!f?.ficha && !local) {
+      // Usuario nuevo: perfil vacío, nada de datos de ejemplo.
+      localStorage.setItem("fondo3.perfil", JSON.stringify(fichaNueva(null)));
     }
     window.FICHA_OK = true; // solo se sube la ficha si antes se pudo leer la de la nube
   } catch (_) {}
