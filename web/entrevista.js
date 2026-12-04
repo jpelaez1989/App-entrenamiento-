@@ -85,6 +85,7 @@
         horas_semana: { type: "number" },
         acceso: { type: "array", items: { type: "string", enum: ACCESO.map((a) => a[0]) } },
         lesiones: { type: "array", items: { type: "string", enum: LESIONES } },
+        otras_lesiones: { type: "string", description: "Otras lesiones, operaciones o molestias que no están en la lista, en texto libre. Incluye también las que ya tenía escritas." },
         sudoracion: { type: "string", enum: ["0", "1", "2"], description: "0 poco, 1 normal, 2 mucho" },
         tolera_geles: { type: "string", enum: ["bien", "regular", "mal"] },
         alergias: { type: "string" },
@@ -148,6 +149,7 @@
     pon("horas", i.horas_semana, "horas por semana");
     if (Array.isArray(i.acceso)) pon("acceso", i.acceso, "material e instalaciones");
     if (Array.isArray(i.lesiones)) pon("lesiones", i.lesiones, "lesiones");
+    if (typeof i.otras_lesiones === "string" && i.otras_lesiones.trim()) P.lesionesOtras = i.otras_lesiones.trim();
     pon("sudor", i.sudoracion, "sudoración");
     pon("geles", i.tolera_geles, "geles");
     pon("alergias", i.alergias, "alergias");

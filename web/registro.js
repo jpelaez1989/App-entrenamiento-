@@ -120,7 +120,8 @@
       <div class="g2"><div><label class="f" for="rS">Sexo</label><select id="rS"><option value="h" ${Q.sexo !== "m" ? "selected" : ""}>Hombre</option><option value="m" ${Q.sexo === "m" ? "selected" : ""}>Mujer</option></select></div>${campo("rNac", "Fecha de nacimiento", 'type="date"', Q.registro ? Q.nac : "")}</div>
       <div class="g2">${campo("rAlt", "Altura (cm)", 'type="number" inputmode="numeric"', Q.registro ? Q.altura : "")}${campo("rPeso", "Peso (kg)", 'type="number" inputmode="decimal" step="0.1"', Q.registro ? Q.peso : "")}</div>
       <label class="f" for="rAnos">Años entrenando</label><select id="rAnos">${[["0", "Menos de 1"], ["2", "1 a 3"], ["4", "3 a 5"], ["6", "Más de 5"]].map(([v, t]) => `<option value="${v}" ${String(Q.anos) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <label class="f">Lesiones que tienes ahora o se te repiten</label><div class="chips">${LESIONES.map((l) => chip("les", l, l, Q.lesiones.includes(l))).join("")}</div>`;
+      <label class="f">Lesiones que tienes ahora o se te repiten</label><div class="chips">${LESIONES.map((l) => chip("les", l, l, Q.lesiones.includes(l))).join("")}</div>
+      <label class="f" for="rLesO">Otras lesiones o molestias</label><textarea id="rLesO" rows="3" placeholder="Por ejemplo: rotura de fibras en el isquio hace 6 meses, operado de menisco en 2022, hernia discal…" style="width:100%;font:16px 'DM Sans',sans-serif;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);color:var(--ink);resize:vertical">${esc(Q.lesionesOtras || "")}</textarea>`;
     if (ps === "mujer") b = pasoMujer(Q.mujer);
     if (ps === "deporte") b = `
       ${window.selectorDeportes(Q)}
@@ -151,7 +152,7 @@
       if (!nac) return msg("Pon tu fecha de nacimiento.");
       if (!(alt > 120 && alt < 230)) return msg("Pon tu altura en centímetros.");
       if (!(peso > 30 && peso < 200)) return msg("Pon tu peso en kilos.");
-      Object.assign(Q, { nombre: n, sexo: v("rS"), nac, altura: alt, peso, anos: v("rAnos") });
+      Object.assign(Q, { nombre: n, sexo: v("rS"), nac, altura: alt, peso, anos: v("rAnos"), lesionesOtras: (document.getElementById("rLesO")?.value || "").trim() });
     }
     if (ps === "mujer") { leerMujer(); if (!Q.mujer.etapa) return msg("Elige en qué etapa estás."); }
     if (ps === "deporte" && !Q.deportes.length) return msg("Elige al menos un deporte.");
@@ -198,7 +199,7 @@
         pinta();
         return;
       }
-      if (paso() === "tu") { const ids = ["rN", "rS", "rNac", "rAlt", "rPeso", "rAnos"], keep = ids.map((id) => document.getElementById(id)?.value); pinta(); ids.forEach((id, n) => { const el = document.getElementById(id); if (el && keep[n] != null) el.value = keep[n]; }); return; }
+      if (paso() === "tu") { const ids = ["rN", "rS", "rNac", "rAlt", "rPeso", "rAnos", "rLesO"], keep = ids.map((id) => document.getElementById(id)?.value); pinta(); ids.forEach((id, n) => { const el = document.getElementById(id); if (el && keep[n] != null) el.value = keep[n]; }); return; }
       pinta();
       return;
     }
