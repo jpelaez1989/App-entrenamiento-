@@ -9,10 +9,17 @@ const HORAS_ENTRE_SINCRONIZACIONES = 2;
 
 const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
-function arrancar() {
+async function arrancar() {
+  // rutas-reales.js va dentro del bloque principal para poder usar sus funciones.
+  let extra = "";
+  if (window.SUPABASE) {
+    try {
+      extra = await (await fetch("rutas-reales.js", { cache: "no-cache" })).text();
+    } catch (_) {}
+  }
   const s = document.getElementById("app-principal");
   const n = document.createElement("script");
-  n.textContent = s.textContent;
+  n.textContent = s.textContent.replace(/\}\s*$/, "\n" + extra + "\n}\n");
   document.body.appendChild(n);
 }
 

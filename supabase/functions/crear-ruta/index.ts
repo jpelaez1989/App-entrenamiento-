@@ -11,7 +11,8 @@
 //   "desnivel_m": 800,                          // opcional; 0 = lo más llano posible
 //   "terreno": "sendero",                       // asfalto | sendero | carretera | gravel | btt
 //   "nombre": "Tirada larga de montaña",
-//   "sesion": "uuid de la sesión del plan"       // opcional
+//   "sesion": "uuid de la sesión del plan",      // opcional
+//   "variante": 0                                // opcional: 1, 2… para pedir otras rutas
 // }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
     const perfil = PERFILES[terreno];
     const objetivo = { distancia_m, desnivel_m: b.desnivel_m ?? null };
 
+    const v = Math.max(0, Math.min(50, Number(b.variante) || 0)); // "Otra ruta" pide la variante 1, 2…
     let candidatas: Candidata[] = [];
     if (llegada) {
       // De A a B: pedimos rutas alternativas y elegimos la que mejor encaja.
@@ -74,7 +76,8 @@ Deno.serve(async (req) => {
       });
     } else {
       // Circular: probamos varias variantes y nos quedamos con la mejor.
-      const semillas = [1, 2, 3, 4];
+      // "variante" cambia las semillas para que "Otra ruta" dé recorridos distintos.
+      const semillas = [1, 2, 3, 4].map((x) => x + v * 4);
       const res = await Promise.allSettled(
         semillas.map((s) =>
           graphhopper(clave, {
@@ -93,7 +96,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    const mejor = mejorRuta(candidatas, objetivo)!;
+    if (!candidatas.length) throw new Error("No encuentro un camino de ese tipo entre esos puntos. Prueba otros puntos.");
+    // De A a B hay pocas alternativas: "Otra ruta" va pasando a la siguiente mejor.
+    const orden = [...candidatas].sort((x, y) => puntuar(x, objetivo) - puntuar(y, objetivo));
+    const mejor = llegada ? orden[v % orden.length] : mejorRuta(candidatas, objetivo)!;
     const nombre = String(b.nombre ?? "Ruta de entrenamiento").slice(0, 120);
     const { data: guardada, error } = await supabase
       .from("rutas")
@@ -125,6 +131,7 @@ Deno.serve(async (req) => {
       gpx: aGpx(nombre, mejor.puntos),
     });
   } catch (e) {
+    console.error("crear-ruta:", String((e as Error)?.message ?? e));
     return json({ error: String((e as Error).message ?? e) }, 500);
   }
 });
