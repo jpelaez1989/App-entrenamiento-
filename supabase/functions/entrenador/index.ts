@@ -49,22 +49,24 @@ Deno.serve(async (req) => {
     }));
 
     const client = new Anthropic();
-    const response = await client.beta.messages.create({
+    // En streaming: el SDK rechaza peticiones largas sin streaming.
+    const response = await client.beta.messages.stream({
       model: "claude-opus-5-5",
-      max_tokens: 16000,
+      max_tokens: 8000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
       system: [{ type: "text", text: PERSONA, cache_control: { type: "ephemeral" } }],
       ...(tools.length ? { tools } : {}),
       messages,
-    });
+    }).finalMessage();
 
     if (response.stop_reason === "refusal") {
       return json({ content: [{ type: "text", text: "Ahora mismo no puedo responder a eso. Cuéntamelo de otra forma." }], stop_reason: "end_turn" });
     }
     return json({ content: response.content, stop_reason: response.stop_reason, uso: response.usage });
   } catch (e) {
+    console.error("entrenador:", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String((e as Error)?.stack ?? e));
     if (e instanceof Anthropic.RateLimitError) return json({ error: "Demasiadas peticiones, espera un momento." }, 429);
     if (e instanceof Anthropic.APIError) return json({ error: `Error de la IA (${e.status}).` }, 502);
     return json({ error: String((e as Error).message ?? e) }, 500);
