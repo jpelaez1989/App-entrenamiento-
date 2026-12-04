@@ -298,6 +298,32 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     return { objetivo, plan, total: Math.round(total) };
   };
 
+  // Material que llega de intervals.icu (y, a través de él, de Strava): se suman sus km a tu ficha.
+  {
+  const gear = (window.RELOJ && window.RELOJ.material) || [];
+  if (gear.length && Array.isArray(P.material)) {
+    const norm = (t) => String(t || "").toLowerCase().trim();
+    let cambio = false;
+    gear.forEach((g) => {
+      const t = norm(g.tipo);
+      let m = P.material.find((x) => (x.origenId && x.origenId === g.id) || norm(x.nombre) === norm(g.nombre));
+      if (!m) {
+        if (g.retirado) return;
+        const tipo = /shoe/.test(t) ? (P.dep === "trail" || /trail|speedgoat|mafate|cascadia|ultra/i.test(g.nombre) ? "zapatillas_trail" : "zapatillas_asfalto")
+          : /bike/.test(t) ? (/gravel|mtb|mountain|epic|spark|grizl|grail|topstone|aspero|diverge|checkpoint|exploro/i.test(g.nombre) ? "bici_gravel_mtb" : "bici_carretera") : null;
+        if (!tipo) return;
+        m = { id: "g" + g.id, alta: iso(hoy), tipo, nombre: g.nombre, km: 0, vida_km: /^zapatillas/.test(tipo) ? 800 : null };
+        P.material.push(m);
+        cambio = true;
+      }
+      if (!m.origenId) { m.origenId = g.id; cambio = true; }
+      if (g.km != null && +m.km !== g.km) { m.km = g.km; cambio = true; }
+      if (g.retirado && !m.retirado) { m.retirado = true; cambio = true; }
+    });
+    if (cambio) { saveP(); }
+  }
+}
+
   syncZapas();
   pintaListas();
 })();

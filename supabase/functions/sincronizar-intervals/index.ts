@@ -135,12 +135,28 @@ Deno.serve(async (req) => {
       console.error("umbrales:", String((e as Error)?.message ?? e)); // seguimos sin umbrales
     }
 
+    // 4. Tu material (zapatillas, bicis…) con sus km. intervals.icu lo recibe de Strava o lo llevas allí.
+    let material: Record<string, unknown>[] = [];
+    try {
+      const lista = await pedir("/gear", clave);
+      if (Array.isArray(lista)) {
+        if (lista[0]) console.log("gear campos:", Object.keys(lista[0]).join(","));
+        material = lista.map((g: Record<string, any>) => {
+          const m = num(g.distance ?? g.total_distance ?? g.distance_m);
+          return { id: String(g.id ?? ""), nombre: String(g.name ?? g.nickname ?? "").trim(), tipo: String(g.type ?? ""), km: m == null ? null : Math.round(m / 1000), retirado: !!(g.retired ?? g.retired_date) };
+        }).filter((g) => g.nombre);
+      }
+    } catch (e) {
+      console.error("material:", String((e as Error)?.message ?? e));
+    }
+    if (material.length) reloj = { ...(reloj ?? {}), material };
+
     await supabase.from("perfiles").upsert({ id: usuario, intervals_ultima_sincronizacion: new Date().toISOString(), ...(reloj ? { reloj } : {}) });
 
     const conVfc = filasBien.filter((f) => f.vfc_rmssd != null).length;
     const conSueno = filasBien.filter((f) => f.sueno_s != null).length;
     return new Response(
-      JSON.stringify({ entrenos: filasAct.length, dias_bienestar: filasBien.length, dias_con_vfc: conVfc, dias_con_sueno: conSueno, umbrales: reloj }),
+      JSON.stringify({ entrenos: filasAct.length, dias_bienestar: filasBien.length, dias_con_vfc: conVfc, dias_con_sueno: conSueno, umbrales: reloj, material }),
       { headers: { ...cors, "Content-Type": "application/json" } },
     );
   } catch (e) {
