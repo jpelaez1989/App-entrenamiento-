@@ -209,7 +209,6 @@ FORMA DE TRABAJAR: eres un entrenador especialista en asfalto, trail, ultrafondo
 {
   if (window.SUPABASE) {
     if (P.entrevista === "hecha" && !P.planDesde) { P.planDesde = iso(hoy); saveP(); }
-    const NOMB = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza", brick: "Bici y carrera" };
     const basePlan = planSemana;
     planSemana = function () {
       const r = basePlan.apply(this, arguments);
@@ -217,13 +216,36 @@ FORMA DE TRABAJAR: eres un entrenador especialista en asfalto, trail, ultrafondo
       r.out = r.out.map((s, i) => {
         const d = addD(lunes, i);
         if (d >= hoy || (desde && d >= desde)) return s;
-        const del = allActs().filter((x) => +x.f === +d);
-        if (!del.length) return { sp: "rest", n: "Antes de tu plan", min: 0, z: "—", previo: true };
-        const a = del.reduce((m, x) => (x.min > m.min ? x : m));
-        const min = del.reduce((t, x) => t + (x.min || 0), 0);
-        return { sp: a.sp, n: "Hiciste: " + (NOMB[a.sp] || "Entreno") + (a.km ? " " + a.km.toFixed(1).replace(".", ",") + " km" : ""), min: Math.round(min), z: "—", previo: true };
+        // Antes de empezar el plan no se enseña nada: ni sesiones ni entrenos anteriores.
+        return { sp: "rest", n: "Antes de tu plan", min: 0, z: "—", previo: true };
       });
       return r;
     };
   }
+}
+
+// Cada pantalla se pinta por separado: si una falla, las demás siguen al día.
+// Los fallos se guardan en tu ficha (P.diag) para poder revisarlos y corregirlos.
+{
+  const anota = (donde, e) => {
+    try {
+      const d = Array.isArray(P.diag) ? P.diag : [];
+      const txt = donde + ": " + String((e && e.message) || e).slice(0, 200) + " · " + String((e && e.stack) || "").split("\n").slice(0, 2).join(" ").slice(0, 200);
+      if (d.some((x) => x.txt === txt)) return;
+      d.push({ t: new Date().toISOString(), v: window.VERSION_APP, ua: navigator.userAgent.slice(0, 120), txt });
+      P.diag = d.slice(-10);
+      saveP();
+    } catch (_) {}
+  };
+  window.anotaFallo = anota;
+  window.addEventListener("error", (e) => { if (window.APP_OK) anota("error", e.error || e.message); });
+  window.addEventListener("unhandledrejection", (e) => anota("promesa", e.reason));
+  renderAll = function () {
+    const pasos = [["hoy", renderHoy], ["nutri", renderNutriHoy], ["plan", renderPlan], ["chat", renderChat], ["sesiones", rellenaSes], ["perfil", renderPerfil]];
+    const v = cur();
+    if (v === "datos") pasos.push(["datos", renderDatos]);
+    if (v === "rutas") pasos.push(["rutas", renderRutas]);
+    for (const [n, f] of pasos) { try { f(); } catch (e) { anota(n, e); } }
+  };
+  renderAll();
 }
