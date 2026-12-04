@@ -138,13 +138,9 @@
 
   function bloqueMaterial(s) {
     if (!window.materialPara) return "";
-    const { usar, faltan } = window.materialPara(s);
-    if (!usar.length && !faltan.length) return "";
-    const filas = usar.map((m) => {
-      const vida = m.vida_km ? Math.round(((m.km || 0) / m.vida_km) * 100) : null;
-      return `<div class="fp"><i style="background:var(--ac, #ff6a2b)"></i><div><b>${esc(m.nombre)}</b>${m.uso ? `<div class="sm mut">${esc(m.uso)}</div>` : ""}${vida != null ? `<div class="sm ${vida >= 90 ? "rojo" : "mut"}">${m.km || 0} de ${m.vida_km} km${vida >= 90 ? " · toca cambiarlas pronto" : ""}</div>` : ""}</div></div>`;
-    }).join("");
-    return `<div class="fbloque"><h3>Material para este entreno</h3>${filas || `<p class="mut">Aún no tienes registrado el material que va con este entreno.</p>`}${faltan.length ? `<p class="sm mut" style="margin-top:8px">Si tienes ${faltan.map((x) => x.toLowerCase()).join(", ")}, díselo al entrenador (o mándale una foto 📷) y te diré cuándo usarlo.</p>` : ""}</div>`;
+    const L = window.materialPara(s) || [];
+    if (!L.length) return "";
+    return `<div class="fbloque"><h3>Material</h3><div class="matSes">${L.map((x) => `<span class="tag ${x.ob ? "rec" : ""}">${esc(x.m)} · ${x.ob ? "obligatorio" : "opcional"}${x.x ? " · " + esc(x.x) : ""}</span>`).join("")}</div></div>`;
   }
 
   function durante(min, s) {

@@ -133,7 +133,7 @@ ${ctxN()}`;
     if (!puedeHablar) return;
     if (speechSynthesis.speaking) { speechSynthesis.cancel(); document.querySelectorAll(".hablar.on").forEach((b) => b.classList.remove("on")); return; }
     const u = new SpeechSynthesisUtterance(txt.replace(/[•*#]/g, "").replace(/\s+/g, " ").trim());
-    u.lang = "es-ES"; const v = vozES(); if (v) u.voice = v; u.rate = 1.02;
+    u.lang = "es-ES"; const v = (window.vozNoa && window.vozNoa()) || vozES(); if (v) u.voice = v; u.rate = 1.02;
     btn?.classList.add("on");
     u.onend = u.onerror = () => btn?.classList.remove("on");
     speechSynthesis.speak(u);
@@ -159,4 +159,80 @@ ${ctxN()}`;
       leer(c.textContent, b);
     });
   }
+}
+
+// ---------- Ajustes de Noa: exigencia, longitud de las respuestas y voz ----------
+{
+  P.noa = P.noa && typeof P.noa === "object" ? P.noa : {};
+  const N = () => ({ tono: "equilibrado", largo: "normal", voz: "", auto: false, ...P.noa });
+  const TONO = {
+    suave: ["Cercano", "Anima mucho y propone con calma"],
+    equilibrado: ["Equilibrado", "Directo y cercano a la vez"],
+    exigente: ["Exigente", "Va al grano y te aprieta cuando toca (la seguridad no cambia)"],
+  };
+  const LARGO = { breve: ["Breve", "2-3 frases"], normal: ["Normal", "un párrafo o dos"], detallado: ["Detallado", "con todos los porqués"] };
+
+  const ctxA = contexto;
+  contexto = () => {
+    const n = N();
+    const t = { suave: "Tono cercano y motivador: anima, celebra lo hecho y propone con calma.", equilibrado: "Tono directo y cercano a la vez.", exigente: "Tono exigente: ve al grano, sin rodeos, y empuja cuando toca. Las reglas de seguridad no cambian por ser exigente." }[n.tono];
+    const l = { breve: "Respuestas breves: 2-3 frases salvo que te pida más.", normal: "Respuestas de longitud normal: un párrafo o dos.", detallado: "Respuestas detalladas: explica los porqués con datos y fuentes, ordenado con listas cortas." }[n.largo];
+    return `${ctxA()}\n\nAJUSTES QUE HA ELEGIDO EL ATLETA PARA NOA: ${t} ${l}`;
+  };
+
+  const cab = document.getElementById("chatCab");
+  if (cab && !document.getElementById("noaAjustes")) cab.insertAdjacentHTML("beforeend", `<button type="button" id="noaAjustes" aria-label="Ajustes de Noa">⚙︎</button>`);
+
+  const voces = () => ("speechSynthesis" in window ? speechSynthesis.getVoices().filter((v) => /^es/i.test(v.lang)) : []);
+  window.vozNoa = () => { const n = N(); const V = voces(); return V.find((v) => v.name === n.voz) || V.find((v) => /es-ES/i.test(v.lang)) || V[0] || null; };
+
+  function hoja() {
+    document.getElementById("noaHoja")?.remove();
+    const n = N(), V = voces();
+    const grupo = (k, O) => Object.entries(O).map(([v, [t, d]]) => `<button type="button" class="opt" data-k="${k}" data-v="${v}" aria-pressed="${n[k] === v}"><span class="r"></span><span><b>${t}</b><br><span class="sm mut">${d}</span></span></button>`).join("");
+    const d = document.createElement("div");
+    d.id = "noaHoja";
+    d.innerHTML = `<div class="nh-fondo"></div><div class="nh-caja" role="dialog" aria-label="Ajustes de Noa">
+      <div class="nh-cab"><b>Ajustes de Noa</b><button type="button" class="nh-x" aria-label="Cerrar">✕</button></div>
+      <div class="nh-cuerpo">
+      <h3>Cómo te habla</h3>${grupo("tono", TONO)}
+      <h3>Longitud de las respuestas</h3>${grupo("largo", LARGO)}
+      <h3>Voz</h3>
+      ${V.length ? `<select id="noaVoz">${V.map((v) => `<option value="${esc(v.name)}" ${window.vozNoa()?.name === v.name ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ghost" id="noaProbar" style="flex:1">🔊 Probar voz</button></div>
+      <label class="nh-sw"><input type="checkbox" id="noaAuto" ${n.auto ? "checked" : ""}> Leer en voz alta cada respuesta nueva</label>` : `<p class="sm mut">Este navegador no tiene voces en español.</p>`}
+      </div></div>`;
+    document.body.appendChild(d);
+    const cerrar = () => d.remove();
+    d.querySelector(".nh-fondo").onclick = cerrar;
+    d.querySelector(".nh-x").onclick = cerrar;
+    const guarda = () => { saveP(); window.subirFicha?.(); };
+    d.querySelectorAll(".opt").forEach((b) => b.onclick = () => { P.noa = { ...N(), [b.dataset.k]: b.dataset.v }; guarda(); d.querySelectorAll(`.opt[data-k="${b.dataset.k}"]`).forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+    const sel = d.querySelector("#noaVoz");
+    if (sel) sel.onchange = () => { P.noa = { ...N(), voz: sel.value }; guarda(); };
+    const au = d.querySelector("#noaAuto");
+    if (au) au.onchange = () => { P.noa = { ...N(), auto: au.checked }; guarda(); };
+    const pr = d.querySelector("#noaProbar");
+    if (pr) pr.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`Hola${P.nombre ? ", " + P.nombre : ""}. Soy Noa, tu entrenador.`); u.lang = "es-ES"; const v = window.vozNoa(); if (v) u.voice = v; speechSynthesis.speak(u); };
+  }
+  document.getElementById("noaAjustes")?.addEventListener("click", hoja);
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
+  // Leer automáticamente la respuesta nueva de Noa si lo ha activado.
+  let ultimo = null;
+  const rcA = renderChat;
+  renderChat = function () {
+    rcA();
+    try {
+      const ms = document.querySelectorAll("#chatLog .msg.a"), m = ms[ms.length - 1];
+      const txt = m ? m.textContent : null;
+      if (ultimo !== null && txt && txt !== ultimo && N().auto && "speechSynthesis" in window && !busy) {
+        const c = m.cloneNode(true); c.querySelectorAll(".hablar, .chg").forEach((x) => x.remove());
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(c.textContent.replace(/[•*#]/g, "").replace(/\s+/g, " ").trim()); u.lang = "es-ES"; const v = window.vozNoa(); if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      }
+      if (txt) ultimo = txt;
+    } catch (_) {}
+  };
 }

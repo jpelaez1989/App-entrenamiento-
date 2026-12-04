@@ -264,3 +264,19 @@ html:has(#v-chat.on), html:has(#v-chat.on) body { overflow: hidden; overscroll-b
 #chatLog .msg.a { position: relative; padding-right: 40px; }
 #chatLog .hablar { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; font-size: 15px; opacity: .55; cursor: pointer; }
 #chatLog .hablar.on { opacity: 1; background: color-mix(in srgb, var(--acc, #ff5a1f) 18%, transparent); }
+.matSes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#v-chat.on { overflow: hidden; }
+#chatLog { contain: paint; transform: translateZ(0); }
+#noaAjustes { margin-left: auto; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: #fff !important; color: var(--ink) !important; font-size: 20px; cursor: pointer; }
+#chatCab { width: 100%; }
+#noaHoja { position: fixed; inset: 0; z-index: 90; }
+#noaHoja .nh-fondo { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+#noaHoja .nh-caja { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 88vh; display: flex; flex-direction: column; background: var(--bg, #f6f5f2); border-radius: 22px 22px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+#noaHoja .nh-cab { display: flex; justify-content: space-between; align-items: center; font-size: 18px; margin-bottom: 6px; }
+#noaHoja .nh-x { border: 0; background: var(--soft, #e9eaee) !important; color: var(--ink) !important; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; font-size: 16px; cursor: pointer; }
+#noaHoja .nh-cuerpo { overflow-y: auto; }
+#noaHoja h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); }
+#noaHoja .opt { width: 100%; }
+#noaHoja select { width: 100%; }
+#noaHoja .nh-sw { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 15px; }
+#noaHoja .nh-sw input { width: 22px; height: 22px; }
