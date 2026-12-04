@@ -44,7 +44,9 @@
         peso_kg: { type: "number" },
         anos_entrenando: { type: "number", description: "años entrenando resistencia de forma regular" },
         deporte_principal: { type: "string", enum: Object.keys(DEP) },
-        especialidad_ciclismo: { type: "string", enum: ["carretera", "gravel", "mtb"], description: "Si hace ciclismo: carretera, gravel o montaña" },
+        especialidad_ciclismo: { type: "string", enum: ["carretera", "gravel", "mtb"], description: "Su especialidad principal de ciclismo" },
+        deportes: { type: "array", items: { type: "string", enum: ["asfalto", "trail", "bici", "natacion", "tri"] }, description: "TODOS los deportes que practica (sustituye la lista)" },
+        especialidades_ciclismo: { type: "array", items: { type: "string", enum: ["carretera", "gravel", "mtb"] }, description: "Todas las modalidades de ciclismo que hace" },
         tipo_objetivo: { type: "string", enum: ["carrera", "marca", "forma"], description: "carrera = preparar carreras; marca = bajar un tiempo o subir potencia; forma = sin objetivo" },
         carrera_principal: {
           type: "object",
@@ -117,6 +119,9 @@
     if (i.anos_entrenando != null) pon("anos", String(i.anos_entrenando < 1 ? 0 : i.anos_entrenando < 3 ? 2 : i.anos_entrenando < 5 ? 4 : 6), "años entrenando");
     pon("dep", i.deporte_principal, "deporte");
     pon("modBici", i.especialidad_ciclismo, "especialidad de ciclismo");
+    if (Array.isArray(i.deportes) && i.deportes.length) { P.deportes = i.deportes; hechos.push("deportes"); }
+    if (Array.isArray(i.especialidades_ciclismo) && i.especialidades_ciclismo.length) { P.modsBici = i.especialidades_ciclismo; hechos.push("ciclismo"); }
+    window.normalizaDeportes?.(P);
     pon("tipo", i.tipo_objetivo, "tipo de objetivo");
     const cp = i.carrera_principal;
     if (cp) {
