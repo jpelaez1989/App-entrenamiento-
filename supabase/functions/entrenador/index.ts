@@ -58,15 +58,17 @@ Deno.serve(async (req) => {
     ];
     const todas = [...tools, ...servidor] as unknown as Anthropic.Beta.BetaToolUnion[];
 
+    const pro = b.modo === "pro";
     const client = new Anthropic({ apiKey: claveClaude });
-    let conWeb = true;
+    // La búsqueda en internet solo en modo pro (comprobar carreras): cada búsqueda cuesta 1 céntimo.
+    let conWeb = pro;
     const pedir = (msgs: unknown[]) =>
       // En streaming: el SDK rechaza peticiones largas sin streaming.
       client.beta.messages.stream({
-        // Haiku 5.5: el modelo barato de Anthropic (0,10 $ por millón de tokens de entrada, 0,50 $ de salida).
-        model: "claude-haiku-5-5",
-        max_tokens: 4000,
-        output_config: { effort: "low" },
+        // Chat diario con Haiku 5.5 (barato); entrevista, carreras y cambios de plan con Sonnet 5.5.
+        model: pro ? "claude-sonnet-5-5" : "claude-haiku-5-5",
+        max_tokens: pro ? 8000 : 3000,
+        output_config: { effort: pro ? "medium" : "low" },
         system: [{ type: "text", text: PERSONA, cache_control: { type: "ephemeral" } }],
         ...(conWeb ? { tools: todas } : tools.length ? { tools } : {}),
         messages: msgs as Anthropic.Beta.BetaMessageParam[],
@@ -77,7 +79,7 @@ Deno.serve(async (req) => {
       response = await pedir(messages);
     } catch (e) {
       // Si la búsqueda en internet falla por configuración, el entrenador sigue funcionando sin ella.
-      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      if (!(e instanceof Anthropic.BadRequestError) || !conWeb) throw e;
       console.error("entrenador: sin búsqueda web:", e.message);
       conWeb = false;
       response = await pedir(messages);
