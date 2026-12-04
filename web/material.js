@@ -265,9 +265,9 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     if (sp === "bike" && r.filter((m) => /^bici/.test(m.tipo)).length > 1) r = r.filter((m, i, a) => !/^bici/.test(m.tipo) || a.findIndex((x) => /^bici/.test(x.tipo)) === i);
     return { usar: r, faltan: quiere.filter((t) => !P.material.some((m) => m.tipo === t) && !(/^bici/.test(t) && r.some((m) => /^bici/.test(m.tipo)))).map((t) => TIPOS_MAT[t]) };
   };
-  window.nutricionPara = function (min) {
+  window.nutricionPara = function (min, s) {
     const h = min / 60;
-    const objetivo = h < 1 ? 0 : h < 1.5 ? 40 : h < 2.5 ? 60 : 80; // g de hidratos por hora
+    const objetivo = window.hcHora ? window.hcHora(min, s).g : h < 2 ? 0 : 60; // g de hidratos por hora (duración e intensidad)
     if (!objetivo) return null;
     const conHC = P.despensa.filter((c) => c.hidratos_g > 0 && c.tipo !== "recuperador" && (c.cantidad == null || c.cantidad > 0));
     if (!conHC.length) return { objetivo, plan: [], total: 0 };

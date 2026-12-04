@@ -122,6 +122,7 @@ Es asfalto: ritmos precisos por km, series y umbral con ritmos objetivo, tirada 
 - NATACIÓN: por ritmo por 100 m respecto a su CSS, con mucha técnica si es novato; en aguas abiertas, orientación y neopreno.
 - TRIATLÓN: reparte según el peso de cada segmento y su punto débil; combinados bici + carrera; la carrera a pie siempre se planifica sabiendo que llega con fatiga de la bici.
 - FUERZA: 2 sesiones por semana en base, 1 en específico; prioriza excéntricos y unilaterales para montaña.
+- NUTRICIÓN DURANTE EL ENTRENO (Jeukendrup 2014; ACSM/AND/DC 2016): depende de duración E intensidad. Suave (Z1-Z2) de menos de 2 h: nada, solo agua y sales si hace calor; suave de 2-3 h: unos 30 g/h; suave de más de 3 h: 30-60 g/h. Intensa de menos de 75 min: nada; de 75 min a 2 h: 30-45 g/h; de 2-3 h: unos 60 g/h; de más de 3 h o carrera larga: 60-90 g/h (glucosa + fructosa, entrenando el estómago antes). Día a día: 3-5 g/kg en días suaves, 5-7 g/kg con 1 h moderada, 6-10 g/kg con 1-3 h, 8-12 g/kg con más de 4 h. Nunca recomiendes geles o 60-90 g/h en sesiones suaves y cortas. Cuando des cantidades, di en una frase en qué te basas.
 REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver abajo). Si un umbral no está confirmado, prescribe por esfuerzo percibido y pregunta por una marca o un test en vez de inventar números.`;
   function umbralesConfirmados() {
     const S = AUTO.src || {};
