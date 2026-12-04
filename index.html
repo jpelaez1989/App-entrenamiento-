@@ -378,6 +378,7 @@ function planSemana(){const act=activa(),dep=act?act.dep:P.dep,horas=act?Math.mi
  const largoDia=dias.includes(+P.largo)?+P.largo:dias[dias.length-1];out[largoDia]={sp:ses[0][0],n:ses[0][1],min:0,z:ses[0][3],f:ses[0][2]};
  const resto=dias.filter(d=>d!==largoDia),duros=ses.slice(1).filter(s=>DURO.test(s[1])),suaves=ses.slice(1).filter(s=>!DURO.test(s[1]));
  let prevDuro=false;resto.forEach(d=>{const s=(!prevDuro&&duros.length)?duros.shift():(suaves.shift()||duros.shift());prevDuro=DURO.test(s[1]);out[d]={sp:s[0],n:s[1],min:0,z:s[3],f:s[2]}});
+ if(tpl==='ultra'){const b2b=[largoDia-1,largoDia+1].find(d=>dias.includes(d)),j=out.findIndex(s=>s&&s.n==='Rodaje largo con desnivel');if(b2b!=null&&j>=0&&j!==b2b)[out[j],out[b2b]]=[out[b2b],out[j]]}
  out.forEach((s,i)=>{if(!s)return;const x=D[i];s.min=Math.max(20,Math.round(horas*60*s.f/tot*lvl*(x.f||0)/5)*5);if(s.sp==='str')s.min=Math.min(45,s.min);
   if(x.t==='recup'&&x.f===0){out[i]=null;return}
   if(x.t==='recup'&&DURO.test(s.n)){s.n=easyName(s.sp);s.z='Z1–Z2';s.motivo='Recuperación tras la carrera: nada de intensidad'}

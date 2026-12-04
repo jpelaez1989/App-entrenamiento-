@@ -71,12 +71,34 @@ Es asfalto: ritmos precisos por km, series y umbral con ritmos objetivo, tirada 
     return t;
   }
 
+
+  const METODO = `METODOLOGÍA POR DISCIPLINA (síguela siempre al proponer o cambiar entrenos):
+- MONTAÑA Y TRAIL: NUNCA pongas ritmos por km en terreno con desnivel: dependen de la pendiente, el suelo y la altitud y no significan nada. Prescribe por tiempo (no por km), desnivel positivo de la sesión, pulso por zonas y esfuerzo percibido de 1 a 10. Cuestas: por duración y pendiente (por ejemplo 8 × 3 min al 8-12 %, bajando trotando). En subidas largas, andar fuerte es entrenamiento, no fracaso; con bastones si la carrera los permite. Si conoce su velocidad de ascenso (m/h), úsala como referencia en subidas sostenidas. Bajadas: técnica, cadencia alta y fuerza excéntrica. El desnivel semanal crece poco a poco hacia el de la carrera.
+- ULTRAFONDO: tiempo en pies y desnivel acumulado por encima de la velocidad; bloques de fin de semana con tirada larga y rodaje largo al día siguiente; casi todo en zona 1-2; entrenar el estómago (60-90 g/h); ensayar material, noche y gestión de bajones.
+- ASFALTO (5K a maratón): aquí sí se usan ritmos por km, calculados de una marca o test reciente y real. Polarizado: 80 % suave, umbral (cruise intervals, tempo) y series de VO2 según la distancia; en maratón, bloques largos a ritmo de carrera dentro de la tirada larga.
+- CICLISMO: por vatios (% de FTP) si tiene potenciómetro; si no, por pulso y esfuerzo. Carretera: umbral, sweet spot y salidas largas. Gravel: potencia sostenida en terreno irregular, técnica en tierra y autonomía. MTB: esfuerzos cortos y repetidos en subida, técnica y fuerza.
+- NATACIÓN: por ritmo por 100 m respecto a su CSS, con mucha técnica si es novato; en aguas abiertas, orientación y neopreno.
+- TRIATLÓN: reparte según el peso de cada segmento y su punto débil; combinados bici + carrera; la carrera a pie siempre se planifica sabiendo que llega con fatiga de la bici.
+- FUERZA: 2 sesiones por semana en base, 1 en específico; prioriza excéntricos y unilaterales para montaña.
+REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver abajo). Si un umbral no está confirmado, prescribe por esfuerzo percibido y pregunta por una marca o un test en vez de inventar números.`;
+  function umbralesConfirmados() {
+    const S = AUTO.src || {};
+    const n = { fcmax: `FC máx ${AUTO.fcmax}`, umbralFc: `FC umbral ${AUTO.umbralFc}`, umbral: `ritmo umbral en llano ${AUTO.umbral}/km`, ftp: `FTP ${AUTO.ftp} W`, css: `natación ${AUTO.css}/100 m` };
+    const si = Object.keys(n).filter((k) => S[k]).map((k) => `${n[k]} (${S[k]})`);
+    const no = Object.keys(n).filter((k) => !S[k]).map((k) => n[k].split(" ").slice(0, 2).join(" "));
+    return `UMBRALES CONFIRMADOS: ${si.join("; ") || "ninguno"}. SIN CONFIRMAR (los números de arriba son de ejemplo, NO los uses): ${no.join(", ") || "ninguno"}.`;
+  }
+
   const ctxBase = contexto;
   contexto = () => {
     const ap = P.aprendizajes.length
       ? `LO QUE YA HAS APRENDIDO DE ESTE ATLETA (úsalo siempre y amplíalo con la herramienta aprender):\n${P.aprendizajes.map((a) => `- [${a.area}] ${a.texto} (${a.fecha})`).join("\n")}`
       : "Aún no has guardado aprendizajes de este atleta: cada vez que descubras algo útil sobre él, guárdalo con la herramienta aprender.";
     return `${ctxBase()}
+
+${METODO}
+
+${umbralesConfirmados()}
 
 ${resumenReal()}
 
