@@ -3,7 +3,7 @@
 // las herramientas (cambiar una sesión, guardar respuestas) se ejecutan en la app.
 //
 // Secreto necesario: CORREO_PERMITIDO (solo ese correo puede usar la función).
-// Secreto necesario: ANTHROPIC_API_KEY.
+// Secreto necesario: CLAVE_CLAUDE (la clave de Claude Console).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -31,7 +31,9 @@ Cómo eres:
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    if (!Deno.env.get("ANTHROPIC_API_KEY")) throw new Error("Falta el secreto ANTHROPIC_API_KEY en Supabase.");
+    // CLAVE_CLAUDE primero: Supabase no siempre pasa ANTHROPIC_API_KEY a la función.
+    const claveClaude = (Deno.env.get("CLAVE_CLAUDE") ?? Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim();
+    if (!claveClaude) throw new Error("Falta el secreto CLAVE_CLAUDE en Supabase.");
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u } = await supabase.auth.getUser(token);
@@ -48,7 +50,7 @@ Deno.serve(async (req) => {
       input_schema: t.input_schema as Anthropic.Tool.InputSchema,
     }));
 
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: claveClaude });
     // En streaming: el SDK rechaza peticiones largas sin streaming.
     const response = await client.beta.messages.stream({
       model: "claude-opus-5-5",
