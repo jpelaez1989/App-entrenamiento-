@@ -311,7 +311,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04g";
+window.VERSION_APP = "2026-12-04h";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -340,8 +340,8 @@ window.VERSION_APP = "2026-12-04g";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04g"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04g"></script>
+<script src="config.js?v=2026-12-04h"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04h"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
@@ -494,7 +494,7 @@ $('btnFallo').onclick=()=>{const{out}=planSemana(),di=dow(hoy);let t=-1;for(let 
 
 /* ---------- PLAN ---------- */
 let diaSel=dow(hoy);
-function hechoDia(i,s){const d=addD(lunes,i);if(d>=hoy||s.sp==='rest')return '';const a=allActs().find(x=>+x.f===+d);return a?`<span class="tag ok">Hecho</span>`:''}
+function hechoDia(i,s){const d=addD(lunes,i);if(d>=hoy||s.sp==='rest'||s.previo)return '';const del=allActs().filter(x=>+x.f===+d);if(!del.length)return '';const igual=del.some(a=>a.sp===s.sp||(s.sp==='brick'&&(a.sp==='run'||a.sp==='bike')));return igual?`<span class="tag ok">Hecho</span>`:`<span class="tag">Otro deporte</span>`}
 function alertaSemana(){const c=carga(),tsb=c.tsb[c.tsb.length-1],m=[];if(HRV.slice(-3).every(v=>v<HRV_BASE*.95))m.push('tu variabilidad lleva 3 días baja');if(avg(SUENO.slice(-3))<6.6)m.push('duermes poco');if(tsb<-20)m.push('acumulas mucha fatiga');return m}
 function semanaSuave(){const{out}=planSemana();for(let i=dow(hoy);i<7;i++){const s=out[i];if(s.sp==='rest'||s.sp==='str')continue;const d=DURO.test(s.n),sp=s.sp==='brick'?'bike':s.sp;EST.mods[i]={sp,n:d?SPORTN[sp]+' suave':s.n,min:Math.round(s.min*(d?.7:.85)/5)*5,z:d?'Z2':s.z,motivo:'Semana alternativa por recuperación'}}saveE();renderAll()}
 function renderPlan(){const{out,w,fn,desc}=planSemana();
@@ -514,7 +514,7 @@ function renderPlan(){const{out,w,fn,desc}=planSemana();
  $('diaPasos').innerHTML=(s.sp==='rest'?'':pasosHTML(pasos(s),s))+(s.dos?`<h3 style="margin:18px 0 0">Y además: ${esc(s.dos.n)} · ${fmtMin(s.dos.min)}</h3>${pasosHTML(pasos(s.dos),s.dos)}`:'');
  $('diaAcc').innerHTML=s.sp==='rest'||diaSel<dow(hoy)?'':`<div style="display:flex;gap:10px;margin-top:16px"><button class="acc" data-g="${diaSel}" style="flex:1.3">Empezar guiado</button><button class="ghost" data-w="${diaSel}" style="flex:1">${envTxt(diaSel)}</button></div>`;
  $('semEnvio').innerHTML=!conectado()?'<p class="sm mut">Conecta un reloj en tu perfil para enviarle los entrenos.</p>':P.autoEnvio!==false?`<p class="sm"><span class="dot"></span> Tus entrenos de la semana ya están en tu ${esc(marcaAct())}. Los cambios se envían solos.</p>`:`<button class="ghost w" id="envSem">Enviar la semana a mi ${esc(marcaAct())}</button>`;
- $('semTot').textContent=`Total ${fmtMin(out.reduce((a,x)=>a+x.min+(x.dos?x.dos.min:0),0))} · repartido en tus días: ${P.diasSel.slice().sort((a,b)=>a-b).map(d=>DIAS[d]).join(', ')}. Sesión larga el ${DIASL[P.largo]}.`}
+ $('semTot').textContent=`Total ${fmtMin(out.reduce((a,x)=>a+(+x.min||0)+(x.dos?+x.dos.min||0:0),0))} · repartido en tus días: ${P.diasSel.slice().sort((a,b)=>a-b).map(d=>DIAS[d]).join(', ')}. ${DIASL[P.largo]?'Sesión larga el '+DIASL[P.largo]+'.':''}`}
 $('diaAcc').onclick=e=>accEnvio(e);$('semEnvio').onclick=e=>{if(e.target.id==='envSem'){const{out}=planSemana();out.forEach((s,i)=>{if(i>=dow(hoy)&&s.sp!=='rest')EST.env[i]=firma(s)});saveE();renderAll()}};
 $('planStrip').onclick=e=>{const b=e.target.closest('button');if(b){diaSel=+b.dataset.i;renderPlan()}};
 
