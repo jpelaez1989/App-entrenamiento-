@@ -119,13 +119,28 @@ function fichaNueva(reiniciado) {
   };
 }
 
+// "pro": la entrevista, comprobar carreras y cambios importantes del plan (lesión, carrera, semana nueva).
+function elegirModo(messages, opciones) {
+  if (opciones.pro) return "pro";
+  let perfil = null;
+  try { perfil = JSON.parse(localStorage.getItem("fondo3.perfil") || "null"); } catch (_) {}
+  if (!perfil || perfil.entrevista !== "hecha") return "pro";
+  const ultimo = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string");
+  const txt = (ultimo?.content || "").slice(-1500);
+  if (/COMPRUEBA ESTA CARRERA|EMPIEZA AHORA LA ENTREVISTA/.test(txt)) return "pro";
+  if (/\b(plan|planific|semana que viene|pr[oó]xima semana|cambi[ao]r? (el|la|mi)|lesi[oó]n|lesionad|me duele|dolor|rotura|carrera nueva|nueva carrera|inscrit|apuntado|objetivo|taper|puesta a punto)/i.test(txt)) return "pro";
+  return "diario";
+}
+
 function crearEntrenador(supabase) {
   return async (mensajes, opciones = {}) => {
     const herramientas = opciones.tools || [];
     const tools = herramientas.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
     const messages = mensajes.map((m) => ({ role: m.role, content: m.content }));
+    // Modelo según la importancia: Sonnet para lo que decide el plan, Haiku para el chat diario (mucho más barato).
+    const modo = elegirModo(messages, opciones);
     for (let vuelta = 0; vuelta < 5; vuelta++) {
-      const { data, error } = await supabase.functions.invoke("entrenador", { body: { messages, tools } });
+      const { data, error } = await supabase.functions.invoke("entrenador", { body: { messages, tools, modo } });
       if (error || data?.error) throw new Error(data?.error || error.message);
       const texto = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
       if (data.stop_reason !== "tool_use") {
