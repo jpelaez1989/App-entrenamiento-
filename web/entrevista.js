@@ -161,6 +161,7 @@
     }
     if (i.entrevista_completa) {
       P.entrevista = "hecha";
+      P.planDesde = iso(hoy);
       window.ENTREVISTA_PENDIENTE = false;
       // Hoy ya habéis hablado: el seguimiento diario empieza mañana.
       const E = store.get("chequeos", {});

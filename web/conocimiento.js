@@ -204,3 +204,26 @@ FORMA DE TRABAJAR: eres un entrenador especialista en asfalto, trail, ultrafondo
   document.getElementById("cfForm")?.addEventListener("submit", () => setTimeout(comprobarCarreras, 300));
   setTimeout(comprobarCarreras, 4000);
 })();
+
+// Los días de esta semana anteriores a tu plan no muestran sesiones inventadas: muestran lo que hiciste de verdad.
+{
+  if (window.SUPABASE) {
+    if (P.entrevista === "hecha" && !P.planDesde) { P.planDesde = iso(hoy); saveP(); }
+    const NOMB = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza", brick: "Bici y carrera" };
+    const basePlan = planSemana;
+    planSemana = function () {
+      const r = basePlan.apply(this, arguments);
+      const desde = P.planDesde ? parseIso(P.planDesde) : null;
+      r.out = r.out.map((s, i) => {
+        const d = addD(lunes, i);
+        if (d >= hoy || (desde && d >= desde)) return s;
+        const del = allActs().filter((x) => +x.f === +d);
+        if (!del.length) return { sp: "rest", n: "Antes de tu plan", min: 0, z: "—", previo: true };
+        const a = del.reduce((m, x) => (x.min > m.min ? x : m));
+        const min = del.reduce((t, x) => t + (x.min || 0), 0);
+        return { sp: a.sp, n: "Hiciste: " + (NOMB[a.sp] || "Entreno") + (a.km ? " " + a.km.toFixed(1).replace(".", ",") + " km" : ""), min: Math.round(min), z: "—", previo: true };
+      });
+      return r;
+    };
+  }
+}

@@ -156,7 +156,7 @@
 
   function fichaEntreno(i) {
     const { out } = planSemana(), s = out[i];
-    if (!s) return;
+    if (!s || s.previo) return;
     const d = addD(lunes, i), SM = semaforo(), esHoy = i === dow(hoy), pasado = i < dow(hoy);
     const col = s.sp === "rest" ? "#3a3d43" : SPC[s.sp];
     const aviso = esHoy && s.sp !== "rest" && SM.col !== "verde"
