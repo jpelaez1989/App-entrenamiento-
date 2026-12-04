@@ -4,15 +4,18 @@
 (function () {
   // ---------- Umbrales reales: lo que cuentas al entrenador > intervals.icu > tus entrenos ----------
   function aplicaUmbrales() {
-    const R = window.RELOJ || {}, F = P.fisio || {};
-    const pon = (k, v) => { if (v != null && v !== "" && !(typeof v === "number" && !isFinite(v))) AUTO[k] = v; };
-    pon("fcmax", F.fc_max ?? R.fc_max ?? window.FCMAX_OBS);
-    pon("umbralFc", F.fc_umbral ?? R.fc_umbral_carrera);
+    const R = window.RELOJ || {}, F = P.fisio || {}, src = (AUTO.src = {});
+    const ok = (v) => v != null && v !== "" && !(typeof v === "number" && !isFinite(v));
+    // Primero lo que le dijiste al entrenador, luego intervals.icu, luego lo observado.
+    const pon = (k, ...ops) => { for (const [v, s] of ops) if (ok(v)) { AUTO[k] = v; src[k] = s; return; } };
+    const DIJ = "lo que le dijiste al entrenador", ICU = "tu ajuste en intervals.icu";
+    pon("fcmax", [F.fc_max, DIJ], [R.fc_max, ICU], [window.FCMAX_OBS, "el pulso más alto de tus entrenos"]);
+    pon("umbralFc", [F.fc_umbral, DIJ], [R.fc_umbral_carrera, ICU]);
     if (AUTO.umbralFc) AUTO.lt1 = Math.round(AUTO.umbralFc * 0.9);
-    pon("umbral", F.ritmo_umbral ?? (R.ritmo_umbral_s_km ? fmtPace(R.ritmo_umbral_s_km) : null));
-    pon("ftp", F.ftp ?? R.ftp);
-    pon("css", F.ritmo_nado ?? (R.ritmo_nado_s_100 ? fmtPace(R.ritmo_nado_s_100) : null));
-    if (window.DATOS_REALES) pon("fcrep", Math.round(RHR_BASE));
+    pon("umbral", [F.ritmo_umbral, DIJ], [R.ritmo_umbral_s_km ? fmtPace(R.ritmo_umbral_s_km) : null, ICU]);
+    pon("ftp", [F.ftp, DIJ], [R.ftp, ICU]);
+    pon("css", [F.ritmo_nado, DIJ], [R.ritmo_nado_s_100 ? fmtPace(R.ritmo_nado_s_100) : null, ICU]);
+    if (window.DATOS_REALES) pon("fcrep", [Math.round(RHR_BASE), "media de tus noches"]);
   }
   window.aplicaUmbrales = aplicaUmbrales;
   aplicaUmbrales();
