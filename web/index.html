@@ -311,7 +311,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04q";
+window.VERSION_APP = "2026-12-04r";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -340,8 +340,8 @@ window.VERSION_APP = "2026-12-04q";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04q"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04q"></script>
+<script src="config.js?v=2026-12-04r"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04r"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
@@ -700,7 +700,7 @@ document.addEventListener('keydown',e=>{if(G&&e.key==='Escape'&&$('gStop'))$('gS
 
 /* ---------- CHAT ---------- */
 let CHAT=store.get('chat',[]),SAMPLE=null,busy=false;const CHIPS=['He dormido fatal','Me duele el gemelo','Tengo poco tiempo esta semana','Me encuentro genial','¿Por qué hoy toca esto?'];
-function renderChat(){$('chatLog').innerHTML=(CHAT.length?'':`<div class="msg a">Hola, ${esc(P.nombre||'')}. Ya tengo los datos de tu reloj de esta noche. Cuéntame cómo te encuentras y reorganizo tus entrenos.</div>`)+CHAT.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}${m.cambios&&m.cambios.length?`<span class="chg">Cambios en tu plan:<br>${m.cambios.map(esc).join('<br>')}</span>`:''}</div>`).join('');
+function renderChat(){$('chatLog').innerHTML=(CHAT.length?'':`<div class="msg a">Hola, ${esc(P.nombre||'')}. Soy Noa, tu entrenador. Cuéntame cómo te encuentras y reorganizo tus entrenos.</div>`)+CHAT.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}${m.cambios&&m.cambios.length?`<span class="chg">Cambios en tu plan:<br>${m.cambios.map(esc).join('<br>')}</span>`:''}</div>`).join('');
  $('chatChips').innerHTML=CHIPS.map(c=>`<button class="chip" type="button">${esc(c)}</button>`).join('')}
 $('chatChips').onclick=e=>{const b=e.target.closest('.chip');if(b)enviar(b.textContent)};
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();const t=$('chatIn').value.trim();if(t){$('chatIn').value='';enviar(t)}});

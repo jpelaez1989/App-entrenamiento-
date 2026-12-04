@@ -261,3 +261,6 @@ html:has(#v-chat.on), html:has(#v-chat.on) body { overflow: hidden; overscroll-b
 #segLista .sf1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #segLista .sf2 { margin-top: 4px; font-size: 15px; }
 #segLista .sf3 { margin-top: 2px; font-size: 12px; color: var(--mut); }
+#chatLog .msg.a { position: relative; padding-right: 40px; }
+#chatLog .hablar { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; font-size: 15px; opacity: .55; cursor: pointer; }
+#chatLog .hablar.on { opacity: 1; background: color-mix(in srgb, var(--acc, #ff5a1f) 18%, transparent); }
