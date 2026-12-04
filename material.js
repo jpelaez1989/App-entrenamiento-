@@ -17,31 +17,27 @@
     AUTO.zapas = P.material.filter((m) => /^zapatillas/.test(m.tipo)).map((m) => [m.nombre || TIPOS_MAT[m.tipo], /trail/.test(m.tipo) ? "Trail" : "Asfalto", +m.km || 0]);
   }
 
+  // Solo el material que cambia lo que el entrenador te dice: zapatillas, bastones y bicis.
   const TIPOS_MAT = {
     zapatillas_trail: "Zapatillas de trail",
     zapatillas_asfalto: "Zapatillas de asfalto",
-    zapatillas_competicion: "Zapatillas de competición",
-    bici_carretera: "Bici de carretera",
-    bici_gravel_mtb: "Bici de gravel o MTB",
-    bici_triatlon: "Bici de triatlón o cabra",
-    rodillo: "Rodillo",
-    casco: "Casco",
-    neopreno: "Neopreno",
-    gafas_natacion: "Gafas de natación",
-    chaleco_hidratacion: "Chaleco o mochila de hidratación",
     bastones: "Bastones",
-    frontal: "Frontal",
-    chaqueta: "Chaqueta o cortavientos",
-    pulsometro: "Banda de pulso o sensor",
-    potenciometro: "Potenciómetro",
-    otro: "Otro",
+    bici_carretera: "Bici de carretera",
+    bici_triatlon: "Bici de triatlón o cabra",
+    bici_gravel_mtb: "Bici de gravel o montaña",
   };
+  {
+    const antes = P.material.length;
+    P.material = P.material.map((m) => (m.tipo === "zapatillas_competicion" ? { ...m, tipo: "zapatillas_asfalto" } : m)).filter((m) => TIPOS_MAT[m.tipo]);
+    if (P.material.length !== antes) setTimeout(() => { try { saveP(); } catch (_) {} }, 0);
+  }
+
   const TIPOS_COMIDA = { gel: "Gel", barrita: "Barrita", bebida: "Bebida isotónica o de hidratos", sales: "Sales o electrolitos", gominola: "Gominolas o masticables", recuperador: "Recuperador o proteína", comida: "Comida", otro: "Otro" };
 
   // ---------- herramientas para el entrenador ----------
   const TOOL_MAT = {
     name: "guardar_material",
-    description: "Añade, actualiza o quita material deportivo del atleta (zapatillas, bicis, neopreno, chaleco…). Cuando lo añadas, explica en 'uso' para qué sirve y en qué entrenos o carreras conviene usarlo. Si te manda una foto, identifica marca y modelo.",
+    description: "Añade, actualiza o quita material deportivo del atleta. Solo se registran zapatillas, bastones y bicis; el resto (aletas, palas, neopreno, banda elástica…) no se guarda: se indica en cada entreno como material obligatorio u opcional. Cuando lo añadas, explica en 'uso' para qué sirve y en qué entrenos o carreras conviene usarlo. Si te manda una foto, identifica marca y modelo.",
     inputSchema: {
       type: "object",
       properties: {
@@ -127,6 +123,8 @@ Material del atleta:
 ${listaMat()}
 Despensa de nutrición deportiva:
 ${listaCom()}
+Material de la sesión de hoy: ${(() => { try { const t = planSemana().out[dow(hoy)]; return t && t.sp !== "rest" ? t.n + ": " + (window.materialTxt(t) || "nada especial") : "descanso"; } catch (_) { return "?"; } })()}
+Solo registra zapatillas, bastones y bicis. Aletas, palas, pull buoy, neopreno o banda elástica no se registran: dilos en cada entreno como material obligatorio u opcional.
 Cuando hables de un entreno o carrera, recomienda qué material usar de su lista y qué tomar de su despensa (cantidades y minutos). Si le falta algo importante, díselo. Si te manda fotos de material o de comida, regístralo con guardar_material o guardar_producto.`;
 
   // ---------- fotos en el chat ----------
@@ -255,26 +253,45 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
   };
 
   // ---------- para la ficha del entreno ----------
+  // Material de cada entreno: obligatorio u opcional, con el nombre del tuyo si lo tienes registrado.
   window.materialPara = function (s) {
-    const n = s.n || "", sp = s.sp;
-    const montana = /montaña|desnivel|Cuestas|bajada|trail/i.test(n) || P.dep === "trail";
-    const quiere = sp === "run" ? [montana ? "zapatillas_trail" : "zapatillas_asfalto", "pulsometro"]
-      : sp === "bike" ? ["bici_carretera", "bici_gravel_mtb", "bici_triatlon", "casco", "potenciometro"]
-      : sp === "brick" ? ["bici_triatlon", "bici_carretera", "casco", "zapatillas_asfalto"]
-      : sp === "swim" ? ["gafas_natacion", "neopreno"] : [];
-    if ((sp === "run" || sp === "brick") && s.min >= 90) quiere.push("chaleco_hidratacion");
-    if (sp === "run" && montana && s.min >= 120) quiere.push("bastones", "chaqueta");
-    let r = [];
-    quiere.forEach((t) => {
-      const c = P.material.filter((m) => m.tipo === t);
-      if (!c.length) return;
-      // si hay varias, la que menos km lleve dentro de su vida útil
-      c.sort((a, b) => (a.km || 0) / (a.vida_km || 800) - (b.km || 0) / (b.vida_km || 800));
-      if (!r.includes(c[0])) r.push(c[0]);
-    });
-    if (sp === "bike" && r.filter((m) => /^bici/.test(m.tipo)).length > 1) r = r.filter((m, i, a) => !/^bici/.test(m.tipo) || a.findIndex((x) => /^bici/.test(x.tipo)) === i);
-    return { usar: r, faltan: quiere.filter((t) => !P.material.some((m) => m.tipo === t) && !(/^bici/.test(t) && r.some((m) => /^bici/.test(m.tipo)))).map((t) => TIPOS_MAT[t]) };
+    if (!s || s.sp === "rest") return [];
+    const L = [], n = s.n || "", act = typeof activa === "function" ? activa() : null;
+    const o = (m, ob, x) => { if (!L.some((y) => y.m === m)) L.push({ m, ob: !!ob, x: x || "" }); };
+    const de = (re) => P.material.filter((m) => re.test(m.tipo) && !m.retirado);
+    const menosKm = (arr) => arr.slice().sort((a, b) => (a.km || 0) - (b.km || 0))[0];
+    const zap = (tr) => {
+      const z = menosKm(de(tr ? /zapatillas_trail/ : /zapatillas_asfalto/)) || menosKm(de(/^zapatillas/));
+      o(z ? z.nombre : tr ? "Zapatillas de trail" : "Zapatillas de asfalto", 1, z && z.km > 600 ? `llevan ${Math.round(z.km)} km: vigila el desgaste` : "");
+    };
+    if (s.sp === "run") {
+      const tr = P.dep === "trail" || /monta|desnivel|bajada|trail|cuestas|subidas/i.test(n);
+      zap(tr);
+      if (/larga en monta|Rodaje con desnivel|Rodaje largo con desnivel|Subidas andando/i.test(n) && s.min >= 75) {
+        const obl = act && act.dep === "trail" && /larga en monta|Subidas andando/i.test(n);
+        const b = de(/bastones/)[0];
+        o(b ? b.nombre : "Bastones", obl, obl ? "entrena con ellos como los usarás en carrera" : "para las subidas largas, si los usas en carrera");
+      }
+    }
+    if (s.sp === "bike" || s.sp === "brick") {
+      const tri = act && act.dep === "tri" && /umbral|sweet|intervalos|combinado|ritmo/i.test(n) ? de(/bici_triatlon/)[0] : null;
+      const mod = act && act.mod === "gravel" || act && act.mod === "mtb" || /pista|sendero|tierra|gravel|mtb/i.test(n) ? de(/bici_gravel_mtb/)[0] : null;
+      const b = tri || mod || de(/^bici_carretera/)[0] || de(/^bici/)[0];
+      o(b ? b.nombre : "Bici", 1, /intervalos|sweet|vo2|umbral|Z2|fondo/i.test(n) ? "o rodillo" : "");
+      if (s.sp === "brick") zap(false);
+    }
+    if (s.sp === "swim") {
+      if (/aguas abiertas/i.test(n)) o("Neopreno y boya de seguridad", 1, "en aguas abiertas");
+      if (/técnica/i.test(n)) { o("Aletas cortas", 0, "para los ejercicios de patada"); o("Pull buoy", 0); }
+      if (/series|umbral|css/i.test(n)) { o("Palas", 0, "solo si ya las usas"); o("Pull buoy", 0); }
+    }
+    if (s.sp === "str") {
+      if (/tobillo/i.test(n)) o("Banda elástica", 0);
+      else if (/fuerza/i.test(n)) o("Mancuernas o kettlebell", 0, "o tu propio peso");
+    }
+    return L;
   };
+  window.materialTxt = (s) => (window.materialPara(s) || []).map((x) => `${x.m} (${x.ob ? "obligatorio" : "opcional"}${x.x ? ", " + x.x : ""})`).join("; ");
   window.nutricionPara = function (min, s) {
     const h = min / 60;
     const objetivo = window.hcHora ? window.hcHora(min, s).g : h < 2 ? 0 : 60; // g de hidratos por hora (duración e intensidad)
