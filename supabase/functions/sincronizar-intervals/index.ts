@@ -3,6 +3,7 @@
 //
 // Secretos necesarios (se configuran en Supabase, nunca en el código):
 //   INTERVALS_API_KEY   tu clave personal de intervals.icu
+//   CORREO_PERMITIDO    solo ese correo puede usar la función
 // Supabase añade solo SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
 //
 // Uso: POST con el token del usuario conectado. Cuerpo opcional: {"dias": 90}
@@ -52,6 +53,8 @@ Deno.serve(async (req) => {
     const { data: u, error: eu } = await supabase.auth.getUser(token);
     if (eu || !u.user) return new Response(JSON.stringify({ error: "Inicia sesión primero." }), { status: 401, headers: cors });
     const usuario = u.user.id;
+    const permitido = Deno.env.get("CORREO_PERMITIDO");
+    if (!permitido || u.user.email?.toLowerCase() !== permitido.toLowerCase()) return new Response(JSON.stringify({ error: "Esta app es privada." }), { status: 403, headers: cors });
 
     const cuerpo = await req.json().catch(() => ({}));
     const dias = Math.min(Math.max(Number(cuerpo.dias) || 45, 1), 3650);

@@ -1,5 +1,6 @@
 // Función de Supabase: crea una ruta a medida del entreno usando GraphHopper.
 //
+// Secreto necesario: CORREO_PERMITIDO (solo ese correo puede usar la función).
 // Secreto necesario: GRAPHHOPPER_API_KEY (plan gratuito, uso personal no comercial).
 //
 // Cuerpo de la petición:
@@ -14,7 +15,7 @@
 // }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { aGpx, type Candidata, mejorRuta, PERFILES, puntuar } from "../_compartido/rutas.ts";
+import { aGpx, type Candidata, mejorRuta, PERFILES, puntuar } from "./rutas.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +51,8 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u } = await supabase.auth.getUser(token);
     if (!u?.user) return json({ error: "Inicia sesión primero." }, 401);
+    const permitido = Deno.env.get("CORREO_PERMITIDO");
+    if (!permitido || u!.user.email?.toLowerCase() !== permitido.toLowerCase()) return new Response(JSON.stringify({ error: "Esta app es privada." }), { status: 403, headers: cors });
 
     const b = await req.json();
     const salida: Punto = b.salida;

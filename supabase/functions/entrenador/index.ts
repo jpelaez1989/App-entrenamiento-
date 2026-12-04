@@ -2,6 +2,7 @@
 // La app manda el contexto del atleta (plan, datos de la noche, semáforo) y la conversación;
 // las herramientas (cambiar una sesión, guardar respuestas) se ejecutan en la app.
 //
+// Secreto necesario: CORREO_PERMITIDO (solo ese correo puede usar la función).
 // Secreto necesario: ANTHROPIC_API_KEY.
 
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -35,6 +36,8 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u } = await supabase.auth.getUser(token);
     if (!u?.user) return json({ error: "Inicia sesión primero." }, 401);
+    const permitido = Deno.env.get("CORREO_PERMITIDO");
+    if (!permitido || u!.user.email?.toLowerCase() !== permitido.toLowerCase()) return new Response(JSON.stringify({ error: "Esta app es privada." }), { status: 403, headers: cors });
 
     const b = await req.json();
     const messages = Array.isArray(b.messages) ? b.messages : [];

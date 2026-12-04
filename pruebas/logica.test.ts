@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ajustarSesion, calcularRecuperacion, type DiaBienestar } from "../supabase/functions/_compartido/recuperacion.ts";
-import { aGpx, mejorRuta } from "../supabase/functions/_compartido/rutas.ts";
+import { aGpx, mejorRuta } from "../supabase/functions/crear-ruta/rutas.ts";
 
 function historial(dias: number, vfc: number, fc: number): DiaBienestar[] {
   return Array.from({ length: dias }, (_, i) => {
