@@ -114,3 +114,49 @@
     } catch (e) { window.anotaFallo?.("visual-datos", e); }
   };
 }
+
+// ---------- Noa: el entrenador tiene nombre, se presenta y puede leerte sus mensajes en voz alta ----------
+{
+  const ctxN = contexto;
+  contexto = () => `TU NOMBRE ES NOA (vale para entrenador o entrenadora). En el primer mensaje de una conversación nueva preséntate en una frase ("Soy Noa, tu entrenador…"); después no lo repitas en cada mensaje.
+CÓMO HABLA NOA: como un entrenador con fundamento, cercano y directo. Explica cada decisión con su motivo en una frase y con sus datos reales ("Hoy suave porque ayer sumaste 2 h y llevas 3 días durmiendo poco"). Di si algo está demostrado por estudios o es experiencia de entrenadores. Si ves riesgo de lesión o de pasarse, frena con claridad aunque el atleta quiera más. Si no sabes algo o falta un dato, dilo y pregúntalo; nunca lo inventes.
+
+${ctxN()}`;
+
+  const cab = document.getElementById("chatCab");
+  if (cab) cab.innerHTML = `<span class="av">N</span><span><b>Noa · tu entrenador</b><small>Conoce tus entrenos, tu sueño y tus carreras</small></span>`;
+
+  // Leer en voz alta (gratis: usa la voz del propio móvil).
+  const puedeHablar = "speechSynthesis" in window;
+  const vozES = () => (speechSynthesis.getVoices() || []).find((v) => /^es(-ES)?/i.test(v.lang) && /es-ES/i.test(v.lang)) || (speechSynthesis.getVoices() || []).find((v) => /^es/i.test(v.lang));
+  function leer(txt, btn) {
+    if (!puedeHablar) return;
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); document.querySelectorAll(".hablar.on").forEach((b) => b.classList.remove("on")); return; }
+    const u = new SpeechSynthesisUtterance(txt.replace(/[•*#]/g, "").replace(/\s+/g, " ").trim());
+    u.lang = "es-ES"; const v = vozES(); if (v) u.voice = v; u.rate = 1.02;
+    btn?.classList.add("on");
+    u.onend = u.onerror = () => btn?.classList.remove("on");
+    speechSynthesis.speak(u);
+  }
+  if (puedeHablar) {
+    const rcN = renderChat;
+    renderChat = function () {
+      rcN();
+      try {
+        document.querySelectorAll("#chatLog .msg.a").forEach((m) => {
+          if (m.querySelector(".hablar")) return;
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "hablar"; b.setAttribute("aria-label", "Escuchar"); b.textContent = "🔊";
+          m.appendChild(b);
+        });
+      } catch (e) { window.anotaFallo?.("visual-voz", e); }
+    };
+    document.getElementById("chatLog")?.addEventListener("click", (e) => {
+      const b = e.target.closest(".hablar");
+      if (!b) return;
+      const m = b.closest(".msg"), c = m.cloneNode(true);
+      c.querySelectorAll(".hablar, .chg").forEach((x) => x.remove());
+      leer(c.textContent, b);
+    });
+  }
+}
