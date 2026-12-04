@@ -22,15 +22,24 @@ async function arrancar() {
   let extra = "";
   {
     const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js"] : [])];
-    for (const f of ficheros) {
-      try {
-        extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());
-      } catch (_) {}
-    }
+    const v = window.VERSION_APP || Date.now();
+    const s0 = document.getElementById("app-principal").textContent;
+    let linea = s0.split("\n").length;
+    const mapa = [["index.html", 1]];
+    const textos = await Promise.all(ficheros.map((f) => fetch(f + "?v=" + v, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).catch(() => "")));
+    ficheros.forEach((f, i) => {
+      const t = textos[i];
+      // Un fichero con un error de escritura no debe tumbar toda la app: se salta y se avisa.
+      try { new Function(t); } catch (e) { window.errorApp?.("Un trozo de la app no ha cargado", f + ": " + e.message); return; }
+      mapa.push([f, linea + 1]);
+      extra += "\n" + t;
+      linea += 1 + t.split("\n").length - 1;
+    });
+    window.lugarError = (n) => { let r = ""; for (const [f, l] of mapa) if (n >= l) r = f + ", línea " + (n - l + 1); return r; };
   }
   const s = document.getElementById("app-principal");
   const n = document.createElement("script");
-  n.textContent = s.textContent.replace(/\}\s*$/, "\n" + extra + "\n}\n");
+  n.textContent = s.textContent.replace(/\}\s*$/, "\n" + extra + "\nwindow.APP_OK = true;\n}\n");
   document.body.appendChild(n);
 }
 
