@@ -12,6 +12,7 @@
     if (!window.FICHA_OK) return;
     clearTimeout(tGuardar);
     tGuardar = setTimeout(async () => {
+      if (!window.FICHA_OK) return;
       P.actualizado = Date.now();
       enSubida = true;
       saveP();
@@ -240,4 +241,40 @@ Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objeti
     } catch (_) {}
   }
   empezarEntrevista();
+
+  // ---------- empezar de cero ----------
+  // Borra tus datos personales (ficha, chat, respuestas, material) y la app te trata como nuevo.
+  // Los entrenos y las noches del reloj se quedan: vienen de intervals.icu.
+  const tu = document.getElementById("p-tu");
+  if (tu && !document.getElementById("cardCero")) {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.id = "cardCero";
+    c.innerHTML = '<h2>Empezar de cero</h2><p class="sm mut" style="margin-bottom:10px">Borra tu ficha, tus carreras, el chat, tus respuestas, tu material y lo que ha aprendido el entrenador. Tus entrenos y tus noches del reloj se quedan. Después el entrenador te conocerá como a un atleta nuevo.</p><button type="button" class="ghost" id="btnCero" style="width:100%;color:var(--bad,#d93a2b)">Borrar mis datos y empezar de cero</button><p class="sm" id="msgCero" style="margin-top:8px"></p>';
+    tu.appendChild(c);
+    let armado = false;
+    document.getElementById("btnCero").addEventListener("click", async (e) => {
+      const b = e.currentTarget, m = document.getElementById("msgCero");
+      if (!armado) { armado = true; b.textContent = "Toca otra vez para borrarlo todo"; setTimeout(() => { armado = false; b.textContent = "Borrar mis datos y empezar de cero"; }, 6000); return; }
+      b.disabled = true; m.textContent = "Borrando…";
+      window.FICHA_OK = false; // que nada vuelva a subir la ficha vieja
+      clearTimeout(tGuardar);
+      try {
+        const S = window.SUPABASE, U = window.USUARIO, ahora = Date.now();
+        for (const tabla of ["sensaciones", "valoraciones", "material", "ciclo"]) {
+          const { error } = await S.from(tabla).delete().eq("usuario", U);
+          if (error) throw error;
+        }
+        const { error } = await S.from("perfiles").upsert({ id: U, ficha: { solo_reinicio: true, reiniciado: ahora, actualizado: ahora } });
+        if (error) throw error;
+        Object.keys(localStorage).filter((k) => k.startsWith("fondo3.")).forEach((k) => localStorage.removeItem(k));
+        m.textContent = "Hecho. Empezando de nuevo…";
+        setTimeout(() => { location.hash = ""; location.reload(); }, 800);
+      } catch (err) {
+        window.FICHA_OK = true;
+        m.textContent = "No se pudo borrar: " + (err.message || err);
+        b.disabled = false;
+      }
+    });
+  }
 })();
