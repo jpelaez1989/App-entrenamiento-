@@ -78,8 +78,18 @@
       required: ["accion"],
     },
   };
+  // Lo que el atleta quita no vuelve: se recuerda para que el reloj o Strava no lo repongan.
+  const nomQ = (t) => String(t || "").toLowerCase().trim();
+  function recordarQuitado(m) {
+    if (!m) return;
+    P.materialQuitado = Array.isArray(P.materialQuitado) ? P.materialQuitado : [];
+    P.materialQuitado.push(m.origenId ? "id:" + m.origenId : "n:" + nomQ(m.nombre));
+    if (m.origenId && m.nombre) P.materialQuitado.push("n:" + nomQ(m.nombre));
+    P.materialQuitado = [...new Set(P.materialQuitado)].slice(-60);
+  }
   function aplicar(lista, i, etiqueta) {
     if (i.accion === "quitar") {
+      if (lista === P.material) recordarQuitado(lista.find((x) => x.id === i.id));
       const n = lista.length;
       const quedan = lista.filter((x) => x.id !== i.id);
       lista.splice(0, lista.length, ...quedan);
@@ -228,7 +238,7 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     } else if (e.target.id === "cOk") {
       if (!v("cNom")) { document.getElementById("cMsg").textContent = "Pon la marca y el producto."; return; }
       P.despensa.push({ id: nuevoId(), alta: iso(hoy), tipo: v("cTipo"), nombre: v("cNom"), hidratos_g: v("cHc") === "" ? undefined : +v("cHc"), sodio_mg: v("cNa") === "" ? undefined : +v("cNa"), cafeina_mg: +v("cCaf") || 0, cantidad: v("cCant") === "" ? undefined : +v("cCant") });
-    } else if (a) { P.material = P.material.filter((m) => m.id !== a.dataset.quitarMat); }
+    } else if (a) { recordarQuitado(P.material.find((m) => m.id === a.dataset.quitarMat)); P.material = P.material.filter((m) => m.id !== a.dataset.quitarMat); }
     else if (b) { P.despensa = P.despensa.filter((m) => m.id !== b.dataset.quitarCom); }
     else return;
     guardarFicha();
@@ -307,6 +317,8 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     gear.forEach((g) => {
       const t = norm(g.tipo);
       let m = P.material.find((x) => (x.origenId && x.origenId === g.id) || norm(x.nombre) === norm(g.nombre));
+      const Q = Array.isArray(P.materialQuitado) ? P.materialQuitado : [];
+      if (Q.includes("id:" + g.id) || Q.includes("n:" + norm(g.nombre))) return;
       if (!m) {
         if (g.retirado) return;
         const tipo = /shoe/.test(t) ? (P.dep === "trail" || /trail|speedgoat|mafate|cascadia|ultra/i.test(g.nombre) ? "zapatillas_trail" : "zapatillas_asfalto")
