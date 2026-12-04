@@ -2,8 +2,8 @@
 // (que a su vez los recibe de tu Suunto y tu Hammerhead) y los guarda en la base de datos.
 //
 // Secretos necesarios (se configuran en Supabase, nunca en el código):
-//   INTERVALS_API_KEY   tu clave personal de intervals.icu
-//   CORREO_PERMITIDO    solo ese correo puede usar la función
+//   INTERVALS_API_KEY   la clave de intervals.icu del dueño (los demás la guardan desde la app)
+//   CORREO_PERMITIDO    los correos que pueden usar la función, separados por comas (el primero es el dueño)
 // Supabase añade solo SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
 //
 // Uso: POST con el token del usuario conectado. Cuerpo opcional: {"dias": 90}
@@ -45,16 +45,21 @@ async function pedir(ruta: string, clave: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const clave = Deno.env.get("INTERVALS_API_KEY");
-    if (!clave) throw new Error("Falta el secreto INTERVALS_API_KEY en Supabase.");
-
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u, error: eu } = await supabase.auth.getUser(token);
     if (eu || !u.user) return new Response(JSON.stringify({ error: "Inicia sesión primero." }), { status: 401, headers: cors });
     const usuario = u.user.id;
-    const permitido = Deno.env.get("CORREO_PERMITIDO");
-    if (!permitido || u.user.email?.toLowerCase() !== permitido.toLowerCase()) return new Response(JSON.stringify({ error: "Esta app es privada." }), { status: 403, headers: cors });
+    // CORREO_PERMITIDO admite varios correos separados por comas (el primero es el dueño).
+    const permitidos = (Deno.env.get("CORREO_PERMITIDO") ?? "").split(/[,;\s]+/).map((c) => c.trim().toLowerCase()).filter(Boolean);
+    const correo = (u.user.email ?? "").toLowerCase();
+    if (!permitidos.includes(correo)) return new Response(JSON.stringify({ error: "Esta app es privada." }), { status: 403, headers: cors });
+
+    // Cada atleta usa su propia clave de intervals.icu (la guarda desde la app).
+    // El dueño de la app puede seguir usando el secreto INTERVALS_API_KEY.
+    const { data: pf } = await supabase.from("perfiles").select("intervals_clave").eq("id", usuario).maybeSingle();
+    const clave = String(pf?.intervals_clave ?? "").trim() || (correo === permitidos[0] ? Deno.env.get("INTERVALS_API_KEY") ?? "" : "");
+    if (!clave) return new Response(JSON.stringify({ sin_conexion: true, entrenos: 0, dias_bienestar: 0, dias_con_vfc: 0, dias_con_sueno: 0 }), { headers: { ...cors, "Content-Type": "application/json" } });
 
     const cuerpo = await req.json().catch(() => ({}));
     const dias = Math.min(Math.max(Number(cuerpo.dias) || 45, 1), 3650);

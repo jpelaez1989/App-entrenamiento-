@@ -107,6 +107,7 @@
   function fuentes() {
     const D = window.DATOS_REALES, n = D?.acts?.length || 0;
     const noches = (window.SIN_SALUD && window.SIN_SALUD.length) ? 0 : 1;
+    if (window.SIN_INTERVALS) return `<p class="mut">Para que tu entrenador use tus datos reales (entrenos, sueño y pulso), conecta tu reloj a través de intervals.icu. Si no lo tienes a mano, puedes seguir y hacerlo después desde Perfil.</p>${window.formIntervals()}`;
     if (!n && !noches) return `<div class="alert"><p class="sm"><b>Aún no llegan datos de tu reloj.</b> Conecta tu reloj a intervals.icu (Suunto, Garmin, Coros, Polar…) y activa la importación de entrenos y de sueño. Puedes seguir y hablar con el entrenador; cuando lleguen los datos, los usará.</p></div>`;
     const ult = D.acts.slice(-1)[0];
     return `<div class="lista">
@@ -181,6 +182,14 @@
     if (R.Q.tipo === "carrera" && !R.Q.carreras.length) R.Q.tipo = "forma";
     Object.keys(R.Q).forEach((k) => { P[k] = R.Q[k]; });
     saveP();
+    if (window.RECARGAR_TRAS_REGISTRO) {
+      // Recién conectado intervals.icu: se recarga para que la entrevista ya cuente con tus datos.
+      CHAT = [];
+      store.set("chat", CHAT);
+      location.hash = "chat";
+      location.reload();
+      return;
+    }
     cerrar();
     document.documentElement.classList.remove("registrando");
     caja.classList.remove("reg");
