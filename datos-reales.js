@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "entrevista.js", "material.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "entrevista.js", "material.js", "conocimiento.js"] : [])];
     for (const f of ficheros) {
       try {
         extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());
@@ -169,6 +169,7 @@ async function cargar() {
     if (f?.ficha && (!local || (f.ficha.actualizado || 0) > (local.actualizado || 0))) {
       localStorage.setItem("fondo3.perfil", JSON.stringify(f.ficha));
     }
+    window.FICHA_OK = true; // solo se sube la ficha si antes se pudo leer la de la nube
   } catch (_) {}
   const ficha = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
   window.ENTREVISTA_PENDIENTE = ficha?.entrevista !== "hecha";
@@ -213,6 +214,7 @@ async function cargar() {
           src: a.datos?.device_name || "intervals.icu",
           z: zonas(a),
           nombre: a.nombre,
+          fc: a.datos?.average_heartrate ? Math.round(a.datos.average_heartrate) : null,
         };
       });
 

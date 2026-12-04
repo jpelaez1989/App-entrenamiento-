@@ -7,17 +7,24 @@
   const OPC_DIST = Object.entries(DEP).map(([k, v]) => `${k}: ${Object.keys(v.d).join(", ")}`).join(" | ");
 
   // ---------- guardar la ficha en la nube ----------
-  let tGuardar = null;
+  let tGuardar = null, enSubida = false;
   function subirFicha() {
+    if (!window.FICHA_OK) return;
     clearTimeout(tGuardar);
     tGuardar = setTimeout(async () => {
       P.actualizado = Date.now();
+      enSubida = true;
       saveP();
+      enSubida = false;
       try {
         await window.SUPABASE.from("perfiles").upsert({ id: window.USUARIO, ficha: P });
       } catch (_) {}
     }, 400);
   }
+  // Cualquier cambio de la ficha (carreras, material, aprendizajes…) se sube a la nube.
+  const setBase = store.set.bind(store);
+  store.set = (k, v) => { setBase(k, v); if (k === "perfil" && !enSubida && window.FICHA_OK) subirFicha(); };
+  window.subirFicha = subirFicha;
   // Cambios hechos a mano en la pantalla de Perfil.
   document.getElementById("v-perfil")?.addEventListener("change", subirFicha);
 
@@ -51,12 +58,14 @@
               nombre: { type: "string" },
               fecha: { type: "string", description: "AAAA-MM-DD" },
               deporte: { type: "string", enum: Object.keys(DEP) },
-              distancia: { type: "string" },
+              distancia: { type: "string", description: "Categoría (por ejemplo Maratón, 70.3, Ultra 80 a 120 km). Si das km, se calcula sola." },
+              km: { type: "number", description: "Kilómetros exactos de la prueba" },
+              desnivel_m: { type: "number", description: "Desnivel positivo exacto en metros" },
               prioridad: { type: "string", enum: ["A", "B", "C"] },
               objetivo_tiempo: { type: "string" },
               resultado: { type: "string" },
             },
-            required: ["nombre", "fecha", "deporte", "distancia", "prioridad"],
+            required: ["nombre", "fecha", "deporte", "prioridad"],
           },
         },
         marca: { type: "object", description: "Si el objetivo es mejorar una marca", properties: { prueba: { type: "string", enum: [...new Set(Object.values(MARCAS_D).flat())] }, objetivo: { type: "string" }, fecha_limite: { type: "string" } } },
@@ -109,7 +118,7 @@
       hechos.push("carrera principal");
     }
     if (Array.isArray(i.carreras)) {
-      P.carreras = i.carreras.map((c, n) => ({ id: n + 1, nombre: c.nombre, fecha: c.fecha, dep: DEP[c.deporte] ? c.deporte : P.dep, dist: c.distancia, prio: c.prioridad || "B", meta: c.objetivo_tiempo || "", res: c.resultado || "" }));
+      P.carreras = i.carreras.map((c, n) => ({ id: n + 1, nombre: c.nombre, fecha: c.fecha, dep: DEP[c.deporte] ? c.deporte : P.dep, dist: (c.km && categoria(DEP[c.deporte] ? c.deporte : P.dep, c.km, c.desnivel_m)) || c.distancia, km: c.km || null, dplus: c.desnivel_m || 0, prio: c.prioridad || "B", meta: c.objetivo_tiempo || "", res: c.resultado || "" }));
       hechos.push(`${P.carreras.length} carreras`);
     }
     if (i.marca) {
@@ -161,8 +170,8 @@ ENTREVISTA INICIAL PENDIENTE. Todavía no conoces bien a este atleta: los datos 
 Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 3 preguntas por mensaje, y comenta brevemente cada respuesta antes de seguir. Usa lo que ya ves en sus datos del reloj (entrenos de los últimos meses, sueño, pulso, variabilidad) para preguntar con criterio y confirmar en vez de preguntar lo obvio.
 Bloques, en este orden:
 1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
-2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente.
-3. Objetivos: carreras de la temporada con fecha, distancia, prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
+2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente. Si hace montaña o ultras: la prueba más larga que ha terminado (km, desnivel y horas), cuántas horas seguidas aguanta hoy, si ha corrido de noche, si usa bastones y cómo le fue comiendo en carreras largas.
+3. Objetivos: carreras de la temporada con fecha, KILÓMETROS EXACTOS y DESNIVEL POSITIVO EXACTO (nunca rangos), prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
 4. Marcas y niveles: últimos tiempos en 5K, 10K, media o maratón, ritmo o pulso de umbral si lo sabe, pulso máximo, FTP en bici, 100 m nadando. Guarda los valores que conozca en guardar_perfil.umbrales: con ellos se calculan todas sus zonas y ritmos.
 5. Disponibilidad: qué días puede entrenar, cuántas horas a la semana, qué día prefiere para la tirada larga, horario (mañana o tarde) y si puede hacer dobles.
 6. Salud: lesiones actuales y pasadas, molestias, si tiene alguna condición médica o toma medicación relevante.
@@ -172,6 +181,7 @@ Bloques, en este orden:
 Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, resume en pocas frases cómo vas a enfocar su entrenamiento, llama a guardar_perfil con entrevista_completa=true y pregúntale si está de acuerdo.`;
   const SIEMPRE = `
 
+LA ENTREVISTA INICIAL YA ESTÁ HECHA: no la repitas ni vuelvas a preguntar lo que ya está en la ficha. Si falta un dato concreto, pregúntalo en una sola frase cuando venga al caso.
 Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objetivo, de días disponibles, una lesión, etc.), guárdalo con guardar_perfil para que el plan se rehaga.`;
   const contextoBase = contexto;
   contexto = () => contextoBase() + (P.entrevista === "hecha" ? SIEMPRE : ENTREVISTA);
