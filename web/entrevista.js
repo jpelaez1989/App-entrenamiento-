@@ -181,7 +181,7 @@
 
 ENTREVISTA INICIAL PENDIENTE. Todavía no conoces bien a este atleta: los datos de perfil y el plan de arriba son PROVISIONALES y pueden ser de ejemplo. No cambies entrenos ni des el plan por bueno hasta terminar la entrevista.
 Es vuestra PRIMERA REUNIÓN: no le conoces de nada. No le preguntes qué tal ha dormido ni le hables del entreno de hoy ni de su recuperación; eso será el seguimiento diario cuando ya tenga plan. Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 3 preguntas por mensaje, y comenta brevemente cada respuesta antes de seguir. Usa lo que ya ves en sus datos del reloj (entrenos de los últimos meses, sueño, pulso, variabilidad) para preguntar con criterio y confirmar en vez de preguntar lo obvio.
-Bloques, en este orden:
+El atleta ya rellenó un REGISTRO con sus datos básicos (ver ficha de arriba): no vuelvas a preguntarlos; solo confírmalos si algo no cuadra con sus datos del reloj. Bloques, en este orden (sáltate lo que ya esté en el registro):
 1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
 2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente. Si hace montaña o ultras: la prueba más larga que ha terminado (km, desnivel y horas), cuántas horas seguidas aguanta hoy, si ha corrido de noche, si usa bastones y cómo le fue comiendo en carreras largas.
 3. Objetivos: carreras de la temporada con fecha, KILÓMETROS EXACTOS y DESNIVEL POSITIVO EXACTO (nunca rangos; en triatlón, metros de natación y km y desnivel de bici y de carrera; en ciclismo, si es carretera, gravel o montaña), prioridad (A principal, B, C) y tiempo que busca. Busca cada carrera en internet (web oficial o reglamento) y confírmale los datos oficiales; guárdalos con guardar_datos_carrera; o si quiere mejorar una marca o solo estar en forma.
@@ -225,12 +225,13 @@ Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objeti
 
   async function empezarEntrevista() {
     if (P.entrevista === "hecha" || !SAMPLE || CHAT.some((m) => m.entrevista2)) return;
+    if (window.registroPendiente?.()) return; // primero el registro de datos
     // Primera reunión: el chat empieza limpio, sin saludos de mañana anteriores.
     CHAT = [];
     store.set("chat", CHAT);
     try {
       const r = await SAMPLE(
-        [{ role: "user", content: contexto() + "\n\nEMPIEZA AHORA LA ENTREVISTA. Es la primera vez que habláis. Escribe tú primero: preséntate como su entrenador, dile que vais a construir su plan desde cero a partir de lo que te cuente y de su historial de entrenos, que primero quieres conocerle bien y que serán unas preguntas por bloques. No menciones el sueño de anoche, la recuperación ni el entreno de hoy. Termina con las preguntas del bloque 1." }],
+        [{ role: "user", content: contexto() + "\n\nEMPIEZA AHORA LA ENTREVISTA. Es la primera vez que habláis. Escribe tú primero: preséntate como su entrenador, dile que vais a construir su plan desde cero a partir de lo que te cuente y de su historial de entrenos, que primero quieres conocerle bien y que serán unas preguntas por bloques. No menciones el sueño de anoche, la recuperación ni el entreno de hoy. Ya ha rellenado el registro (nombre, edad, altura, peso, años entrenando, deporte, objetivo, días, horas, lesiones y carreras): salúdale por su nombre, resume en una frase lo que ya sabes de él y de sus entrenos recientes, y empieza por lo que falta, sin volver a preguntar lo del registro." }],
         {},
       );
       if (!r.text) return;
@@ -240,6 +241,7 @@ Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objeti
       renderAll();
     } catch (_) {}
   }
+  window.empezarEntrevista = empezarEntrevista;
   empezarEntrevista();
 
   // ---------- empezar de cero ----------
