@@ -1,0 +1,202 @@
+// Entrevista inicial del entrenador y ficha del atleta guardada en la nube.
+// datos-reales.js mete este código al final del bloque principal de la app,
+// así que usa sus variables y funciones (P, saveP, SAMPLE, contexto, CHAT, renderAll…).
+(function () {
+  if (!window.SUPABASE) return;
+
+  const OPC_DIST = Object.entries(DEP).map(([k, v]) => `${k}: ${Object.keys(v.d).join(", ")}`).join(" | ");
+
+  // ---------- guardar la ficha en la nube ----------
+  let tGuardar = null;
+  function subirFicha() {
+    clearTimeout(tGuardar);
+    tGuardar = setTimeout(async () => {
+      P.actualizado = Date.now();
+      saveP();
+      try {
+        await window.SUPABASE.from("perfiles").upsert({ id: window.USUARIO, ficha: P });
+      } catch (_) {}
+    }, 400);
+  }
+  // Cambios hechos a mano en la pantalla de Perfil.
+  document.getElementById("v-perfil")?.addEventListener("change", subirFicha);
+
+  // ---------- herramienta guardar_perfil ----------
+  const TOOL_PERFIL = {
+    name: "guardar_perfil",
+    description:
+      "Guarda en la ficha del atleta lo que te ha contado (datos personales, objetivo, carreras, disponibilidad, lesiones, material, marcas…). Rellena solo lo que haya dicho o confirmado. El plan de entrenamiento se rehace solo con estos datos. Llámala con entrevista_completa=true cuando ya tengas todo lo necesario.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        nombre: { type: "string" },
+        sexo: { type: "string", enum: ["h", "m"], description: "h = hombre, m = mujer" },
+        nacimiento: { type: "string", description: "AAAA-MM-DD" },
+        altura_cm: { type: "number" },
+        peso_kg: { type: "number" },
+        anos_entrenando: { type: "number", description: "años entrenando resistencia de forma regular" },
+        deporte_principal: { type: "string", enum: Object.keys(DEP) },
+        tipo_objetivo: { type: "string", enum: ["carrera", "marca", "forma"], description: "carrera = preparar carreras; marca = bajar un tiempo o subir potencia; forma = sin objetivo" },
+        carrera_principal: {
+          type: "object",
+          description: `La carrera objetivo principal. Distancias válidas por deporte: ${OPC_DIST}`,
+          properties: { nombre: { type: "string" }, fecha: { type: "string", description: "AAAA-MM-DD" }, deporte: { type: "string", enum: Object.keys(DEP) }, distancia: { type: "string" }, objetivo_tiempo: { type: "string" } },
+        },
+        carreras: {
+          type: "array",
+          description: "Calendario completo de carreras de la temporada (sustituye al actual).",
+          items: {
+            type: "object",
+            properties: {
+              nombre: { type: "string" },
+              fecha: { type: "string", description: "AAAA-MM-DD" },
+              deporte: { type: "string", enum: Object.keys(DEP) },
+              distancia: { type: "string" },
+              prioridad: { type: "string", enum: ["A", "B", "C"] },
+              objetivo_tiempo: { type: "string" },
+              resultado: { type: "string" },
+            },
+            required: ["nombre", "fecha", "deporte", "distancia", "prioridad"],
+          },
+        },
+        marca: { type: "object", description: "Si el objetivo es mejorar una marca", properties: { prueba: { type: "string", enum: [...new Set(Object.values(MARCAS_D).flat())] }, objetivo: { type: "string" }, fecha_limite: { type: "string" } } },
+        dias_disponibles: { type: "array", items: { type: "integer", minimum: 0, maximum: 6 }, description: "0 = lunes … 6 = domingo" },
+        dia_tirada_larga: { type: "integer", minimum: 0, maximum: 6 },
+        horas_semana: { type: "number" },
+        acceso: { type: "array", items: { type: "string", enum: ACCESO.map((a) => a[0]) } },
+        lesiones: { type: "array", items: { type: "string", enum: LESIONES } },
+        sudoracion: { type: "string", enum: ["0", "1", "2"], description: "0 poco, 1 normal, 2 mucho" },
+        tolera_geles: { type: "string", enum: ["bien", "regular", "mal"] },
+        alergias: { type: "string" },
+        notas: { type: "string", description: "Todo lo demás importante para entrenarle: marcas recientes, volumen actual, historial de lesiones, trabajo y horarios, sueño, estrés, preferencias, lo que le gusta y lo que no, ciclo menstrual si aplica. Escribe la ficha completa, no solo lo nuevo." },
+        entrevista_completa: { type: "boolean" },
+      },
+    },
+  };
+
+  function guardarPerfil(i) {
+    const hechos = [];
+    const pon = (k, v, txt) => {
+      if (v === undefined || v === null || v === "") return;
+      P[k] = v;
+      hechos.push(txt);
+    };
+    pon("nombre", i.nombre, "nombre");
+    pon("sexo", i.sexo, "sexo");
+    pon("nac", i.nacimiento, "fecha de nacimiento");
+    pon("altura", i.altura_cm, "altura");
+    pon("peso", i.peso_kg, "peso");
+    if (i.anos_entrenando != null) pon("anos", String(i.anos_entrenando < 1 ? 0 : i.anos_entrenando < 3 ? 2 : i.anos_entrenando < 5 ? 4 : 6), "años entrenando");
+    pon("dep", i.deporte_principal, "deporte");
+    pon("tipo", i.tipo_objetivo, "tipo de objetivo");
+    const cp = i.carrera_principal;
+    if (cp) {
+      if (cp.deporte) P.dep = cp.deporte;
+      if (cp.distancia && DEP[P.dep]?.d[cp.distancia]) P.dist = cp.distancia;
+      if (cp.fecha) P.fecha = cp.fecha;
+      if (cp.objetivo_tiempo != null) P.meta = cp.objetivo_tiempo;
+      hechos.push("carrera principal");
+    }
+    if (Array.isArray(i.carreras)) {
+      P.carreras = i.carreras.map((c, n) => ({ id: n + 1, nombre: c.nombre, fecha: c.fecha, dep: DEP[c.deporte] ? c.deporte : P.dep, dist: c.distancia, prio: c.prioridad || "B", meta: c.objetivo_tiempo || "", res: c.resultado || "" }));
+      hechos.push(`${P.carreras.length} carreras`);
+    }
+    if (i.marca) {
+      if (i.marca.prueba) P.marcaD = i.marca.prueba;
+      if (i.marca.objetivo) P.marcaObj = i.marca.objetivo;
+      if (i.marca.fecha_limite) P.fechaM = i.marca.fecha_limite;
+      hechos.push("marca objetivo");
+    }
+    if (Array.isArray(i.dias_disponibles) && i.dias_disponibles.length) pon("diasSel", [...new Set(i.dias_disponibles)].sort(), "días");
+    pon("largo", i.dia_tirada_larga, "día de tirada larga");
+    pon("horas", i.horas_semana, "horas por semana");
+    if (Array.isArray(i.acceso)) pon("acceso", i.acceso, "material e instalaciones");
+    if (Array.isArray(i.lesiones)) pon("lesiones", i.lesiones, "lesiones");
+    pon("sudor", i.sudoracion, "sudoración");
+    pon("geles", i.tolera_geles, "geles");
+    pon("alergias", i.alergias, "alergias");
+    pon("notas", i.notas, "notas");
+    if (i.entrevista_completa) {
+      P.entrevista = "hecha";
+      window.ENTREVISTA_PENDIENTE = false;
+      hechos.push("entrevista completada");
+    }
+    P.real = 1;
+    subirFicha();
+    setTimeout(() => {
+      try {
+        renderAll();
+        pintaAviso();
+      } catch (_) {}
+    }, 0);
+    return hechos.length ? "Guardado en la ficha: " + hechos.join(", ") + ". El plan se ha recalculado." : "No había nada nuevo que guardar.";
+  }
+
+  // Todas las llamadas al entrenador llevan también la herramienta de la ficha.
+  if (SAMPLE) {
+    const base = SAMPLE;
+    SAMPLE = (h, o = {}) => base(h, { ...o, tools: [...(o.tools || []), { ...TOOL_PERFIL, execute: guardarPerfil }] });
+  }
+
+  // ---------- instrucciones para el entrenador ----------
+  const ENTREVISTA = `
+
+ENTREVISTA INICIAL PENDIENTE. Todavía no conoces bien a este atleta: los datos de perfil y el plan de arriba son PROVISIONALES y pueden ser de ejemplo. No cambies entrenos ni des el plan por bueno hasta terminar la entrevista.
+Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 3 preguntas por mensaje, y comenta brevemente cada respuesta antes de seguir. Usa lo que ya ves en sus datos del reloj (entrenos de los últimos meses, sueño, pulso, variabilidad) para preguntar con criterio y confirmar en vez de preguntar lo obvio.
+Bloques, en este orden:
+1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
+2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente.
+3. Objetivos: carreras de la temporada con fecha, distancia, prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
+4. Marcas y niveles: últimos tiempos en 5K, 10K, media o maratón, ritmo o pulso de umbral si lo sabe, FTP en bici, 100 m nadando.
+5. Disponibilidad: qué días puede entrenar, cuántas horas a la semana, qué día prefiere para la tirada larga, horario (mañana o tarde) y si puede hacer dobles.
+6. Salud: lesiones actuales y pasadas, molestias, si tiene alguna condición médica o toma medicación relevante.
+7. Medios: piscina, rodillo, gimnasio, montaña o pista cerca, potenciómetro.
+8. Vida: trabajo y horarios, sueño, estrés, y cómo se lleva con geles, comidas en carrera y alergias. Si es mujer: si quiere registrar el ciclo, anticonceptivo hormonal y etapa (embarazo, posparto, menopausia).
+9. Preferencias: qué le motiva, qué entrenos le gustan o le aburren, si quiere fuerza.
+Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, resume en pocas frases cómo vas a enfocar su entrenamiento, llama a guardar_perfil con entrevista_completa=true y pregúntale si está de acuerdo.`;
+  const SIEMPRE = `
+
+Si el atleta te cuenta algo que cambia su ficha (nueva carrera, cambio de objetivo, de días disponibles, una lesión, etc.), guárdalo con guardar_perfil para que el plan se rehaga.`;
+  const contextoBase = contexto;
+  contexto = () => contextoBase() + (P.entrevista === "hecha" ? SIEMPRE : ENTREVISTA);
+
+  // ---------- aviso en Hoy y arranque de la entrevista ----------
+  function pintaAviso() {
+    let a = document.getElementById("avisoEntrevista");
+    if (P.entrevista === "hecha") {
+      a?.remove();
+      return;
+    }
+    if (!a) {
+      a = document.createElement("a");
+      a.id = "avisoEntrevista";
+      a.href = "#chat";
+      a.dataset.v = "chat";
+      a.className = "card";
+      a.style.cssText = "display:block;text-decoration:none;color:inherit;border:2px solid var(--acc,#ff5a1f);margin:0 0 18px";
+      a.innerHTML =
+        '<strong>Tu entrenador necesita conocerte</strong><p class="sm mut" style="margin:6px 0 0">Antes de darte el plan definitivo te hará unas preguntas sobre tus objetivos, carreras, días libres y lesiones. Toca aquí para empezar.</p>';
+      const hoyV = document.getElementById("v-hoy");
+      const head = hoyV?.querySelector(".head");
+      if (head) head.after(a);
+      else hoyV?.prepend(a);
+    }
+  }
+  pintaAviso();
+
+  async function empezarEntrevista() {
+    if (P.entrevista === "hecha" || !SAMPLE || CHAT.some((m) => m.entrevista)) return;
+    try {
+      const r = await SAMPLE(
+        [{ role: "user", content: contexto() + "\n\nEMPIEZA AHORA LA ENTREVISTA. Escribe tú primero: preséntate como su entrenador, explica en una frase que antes de montar su plan necesitas conocerle bien, comenta algo concreto que ya ves en sus datos del reloj y haz las preguntas del bloque 1." }],
+        {},
+      );
+      if (!r.text) return;
+      CHAT.push({ role: "assistant", content: r.text, entrevista: true });
+      CHAT = CHAT.slice(-30);
+      store.set("chat", CHAT);
+      renderAll();
+    } catch (_) {}
+  }
+  empezarEntrevista();
+})();

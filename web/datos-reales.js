@@ -10,12 +10,14 @@ const HORAS_ENTRE_SINCRONIZACIONES = 2;
 const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
 async function arrancar() {
-  // rutas-reales.js va dentro del bloque principal para poder usar sus funciones.
+  // rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   if (window.SUPABASE) {
-    try {
-      extra = await (await fetch("rutas-reales.js", { cache: "no-cache" })).text();
-    } catch (_) {}
+    for (const f of ["rutas-reales.js", "entrevista.js"]) {
+      try {
+        extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());
+      } catch (_) {}
+    }
   }
   const s = document.getElementById("app-principal");
   const n = document.createElement("script");
@@ -146,8 +148,26 @@ async function cargar() {
   window.SUPABASE = supabase;
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return pantallaAcceso(supabase);
-  window.SAMPLE_REAL = crearEntrenador(supabase);
+  const entrenador = crearEntrenador(supabase);
   window.registrarRespuestas = crearRegistro(supabase, session.user.id);
+  window.USUARIO = session.user.id;
+
+  // Ficha del atleta: la de la nube manda si es más reciente que la de este móvil.
+  try {
+    const { data: f } = await supabase.from("perfiles").select("ficha").maybeSingle();
+    const local = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
+    if (f?.ficha && (!local || (f.ficha.actualizado || 0) > (local.actualizado || 0))) {
+      localStorage.setItem("fondo3.perfil", JSON.stringify(f.ficha));
+    }
+  } catch (_) {}
+  const ficha = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
+  window.ENTREVISTA_PENDIENTE = ficha?.entrevista !== "hecha";
+  // Con la entrevista pendiente, el saludo automático de la mañana no sale: primero la entrevista.
+  // (La app solo saluda si SAMPLE === window.SAMPLE_REAL; aquí cada lectura da una copia distinta.)
+  Object.defineProperty(window, "SAMPLE_REAL", {
+    configurable: true,
+    get: () => (window.ENTREVISTA_PENDIENTE ? (...a) => entrenador(...a) : entrenador),
+  });
 
   const avisos = [];
   try {
