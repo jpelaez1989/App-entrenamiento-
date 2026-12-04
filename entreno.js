@@ -212,7 +212,7 @@
   $("planStrip")?.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) fichaEntreno(+b.dataset.i); });
   $("semana")?.addEventListener("click", (e) => { const r = e.target.closest(".row"); if (r) fichaEntreno([...r.parentElement.children].indexOf(r)); });
   $("miniWeek")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) fichaEntreno([...b.parentElement.children].indexOf(b)); });
-  $("hoyHero")?.addEventListener("click", () => fichaEntreno(dow(hoy)));
+  $("hoyHero")?.addEventListener("click", () => { if (!window.sinPlan?.()) fichaEntreno(dow(hoy)); });
   $("diaDet")?.addEventListener("click", () => fichaEntreno(diaSel));
   try { renderAll(); } catch (_) {}
 })();

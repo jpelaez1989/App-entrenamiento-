@@ -91,4 +91,47 @@
       if (p && p.tagName === "P") p.textContent = "Cada dato dice de dónde sale. Lo que le cuentes al entrenador manda sobre lo que lea de intervals.icu.";
     };
   }
+
+  // ---------- Sin plan hasta terminar la entrevista ----------
+  // Un atleta nuevo no tiene entrenos inventados: el plan nace de la entrevista.
+  const sinPlan = () => !!window.SUPABASE && P.entrevista !== "hecha";
+  window.sinPlan = sinPlan;
+  const planBase = planSemana;
+  planSemana = function () {
+    const r = planBase();
+    if (!sinPlan()) return r;
+    return { ...r, fn: "Sin plan", out: r.out.map(() => ({ sp: "rest", n: "Sin plan todavía", min: 0, z: "" })) };
+  };
+  const tarjetaSinPlan = (txt) => `<div class="card" id="sinPlanCard" style="border:2px dashed var(--line,#ddd);text-align:center;padding:26px 18px"><div style="font-size:34px">📝</div><h2 style="margin:8px 0 6px">Aún no tienes plan</h2><p class="sm mut">${txt}</p><a href="#chat" data-v="chat" class="btnSinPlan">Hablar con mi entrenador</a></div>`;
+  function aplicaSinPlan() {
+    const on = sinPlan();
+    const ocultar = (el) => { if (el) el.style.display = on ? "none" : ""; };
+    // Hoy
+    const hero = document.getElementById("hoyHero");
+    if (hero) hero.classList.toggle("vacio", on);
+    if (hero && on) { hero.classList.remove("v2"); hero.style.setProperty("--c", "#3a3d43"); hero.innerHTML = `<span class="lbl">Hoy</span><div class="num" style="font-size:44px">Sin entreno</div><p class="h-sub" style="position:relative;z-index:1">Tu plan se crea cuando termines la entrevista con tu entrenador.</p>`; }
+    ocultar(document.getElementById("alts")?.closest(".card"));
+    ocultar(document.getElementById("nutriHoy"));
+    ocultar(document.getElementById("hoyAcc"));
+    const mw = document.getElementById("miniWeek");
+    ocultar(mw); ocultar(mw?.previousElementSibling); ocultar(document.getElementById("btnFallo"));
+    // Plan
+    const pl = document.getElementById("pl-sem");
+    if (pl) {
+      [...pl.children].forEach((c) => { if (c.id !== "sinPlanCard") c.style.display = on ? "none" : ""; });
+      const card = document.getElementById("sinPlanCard");
+      if (on && !card) pl.insertAdjacentHTML("afterbegin", tarjetaSinPlan("Antes de ponerte un solo entreno, tu entrenador necesita conocerte: tus carreras, tu historial, tus días libres y tus lesiones. Con eso y con tus datos reales del reloj construye tu plan desde cero."));
+      if (!on) card?.remove();
+    }
+    if (on) {
+      const t = document.getElementById("planTit"), o = document.getElementById("planObj");
+      if (t) t.textContent = "Tu plan";
+      if (o) o.textContent = "Pendiente de la entrevista";
+    }
+  }
+  const rhSP = renderHoy;
+  renderHoy = function () { rhSP(); aplicaSinPlan(); };
+  const rpSP = renderPlan;
+  renderPlan = function () { rpSP(); aplicaSinPlan(); };
+  aplicaSinPlan();
 })();

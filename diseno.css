@@ -164,3 +164,6 @@ input, select { border-radius: 14px; }
 #miniWeek.barras .pasado .bb i { opacity: .45; }
 .tsub { font: 500 13px "DM Sans", sans-serif; color: var(--mut); margin-left: 6px; }
 #hoyHero.v2 .h-datos .obj { grid-column: 1 / -1; }
+#hoyHero.vacio::before { content: none; }
+#hoyHero.vacio { cursor: default; }
+.btnSinPlan { display: inline-block; margin-top: 14px; padding: 12px 20px; border-radius: 14px; background: var(--acento, #ff5a1f); color: #fff; font-weight: 700; text-decoration: none; }
