@@ -250,3 +250,14 @@ FORMA DE TRABAJAR: eres un entrenador especialista en asfalto, trail, ultrafondo
   };
   renderAll();
 }
+
+// El chat siempre se queda en el último mensaje.
+{
+  const log = document.getElementById("chatLog");
+  if (log) {
+    const abajo = () => { log.scrollTop = log.scrollHeight; };
+    new MutationObserver(abajo).observe(log, { childList: true, subtree: true, characterData: true });
+    window.addEventListener("hashchange", () => setTimeout(abajo, 50));
+    setTimeout(abajo, 100);
+  }
+}

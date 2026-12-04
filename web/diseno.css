@@ -71,7 +71,7 @@ nav.tabs a[aria-current=page] { background: var(--soft); color: var(--ink); }
 /* Chat */
 .msg { max-width: 90%; line-height: 1.5; }
 .msg.a { background: var(--sf); box-shadow: var(--sombra); }
-#chatLog + div { background: var(--bg) !important; bottom: 86px !important; }
+/* (el chat va en pantalla fija: ver abajo) */
 #chatForm input { border-radius: 24px; padding-left: 18px; }
 #chatForm button { border-radius: 24px; }
 
@@ -190,3 +190,18 @@ html.registrando .app, html.registrando nav.tabs, html.registrando #avisoDatos {
 #alta.reg .over { margin: 0 !important; }
 #alta.reg .rcForm { padding: 4px 14px 14px; }
 #alta.reg .rcForm label.f { margin-top: 8px; }
+
+/* Chat como en una app de mensajería: la conversación se desplaza dentro de su hueco
+   y la caja de escribir queda fija justo encima de la barra, sin nada por detrás. */
+#v-chat.on { position: fixed; left: 0; right: 0; top: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 4; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 0; background: var(--bg); animation: none; }
+#v-chat.on > * + * { margin-top: 0; }
+#v-chat.on > .head { flex: none; padding-bottom: 8px; }
+#v-chat.on > .head h1 { font-size: 30px; }
+#chatLog { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 0 12px; }
+#chatLog + div { position: static !important; flex: none; background: var(--bg) !important; padding: 8px 0 6px !important; border-top: 1px solid var(--line); }
+#chatLog + div #chatChips { margin-bottom: 8px !important; }
+#v-chat.on > #chatClear { flex: none; align-self: center; margin: 0 0 4px; font-size: 13px; }
+html:has(#v-chat.on), html:has(#v-chat.on) body { overflow: hidden; overscroll-behavior: none; }
+#chatForm { min-width: 0; }
+#chatForm input { flex: 1 1 auto; min-width: 0; width: auto; }
+#chatForm button { flex: none; }
