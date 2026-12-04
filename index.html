@@ -278,6 +278,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
     <div id="p-salud" class="hide">
       <div class="card"><h2>Lesiones y molestias</h2><p class="sm mut">Marca las que tienes ahora o se te repiten. Adapto el plan para cuidarlas.</p>
         <div class="chips" id="pLes" style="margin-top:12px"></div>
+        <label class="f" for="pLesO" style="margin-top:12px">Otras lesiones o molestias</label><textarea id="pLesO" rows="3" placeholder="Escribe cualquier otra lesión, operación o molestia" style="width:100%;font:16px 'DM Sans',sans-serif;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);color:var(--ink);resize:vertical"></textarea>
         <label class="f" for="fNotas">Otras notas para tu entrenador</label><input id="fNotas" data-k="notas" placeholder="Ej.: asma por esfuerzo, operado de menisco en 2020">
       </div>
       <div class="card"><h2>Nutrición</h2>
@@ -310,7 +311,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04d";
+window.VERSION_APP = "2026-12-04e";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -339,8 +340,8 @@ window.VERSION_APP = "2026-12-04d";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04d"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04d"></script>
+<script src="config.js?v=2026-12-04e"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04e"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
@@ -707,7 +708,7 @@ $('chatClear').onclick=()=>{CHAT=[];store.set('chat',CHAT);renderChat()};
 function cambiarDia(d,ses,motivo){if(!(d>=0&&d<=6))throw new Error('día no válido');if(d<dow(hoy))throw new Error('ese día ya pasó');EST.mods[d]={...ses,motivo};saveE();return`${DIAS[d]}: ${ses.sp==='rest'?'descanso':ses.n+' · '+fmtMin(ses.min)}`}
 function contexto(){const{out}=planSemana(),n=NOCHE(),c=carga(),L=90;
  return`Eres el entrenador de la app Fondo. Hablas en español de España, sencillo, cercano y breve (máximo 110 palabras), sin markdown. Hoy es ${DIASL[dow(hoy)]} (día ${dow(hoy)}).
-Atleta: ${P.nombre}, ${P.sexo==='m'?'mujer':'hombre'}, ${edad()} años, ${P.altura} cm, ${P.peso} kg, ${['menos de 1','1-3','3-5','más de 5'][Math.floor(+P.anos/2)]} años entrenando. Deporte ${DEP[P.dep].n}. Objetivo: ${P.tipo==='carrera'?(activa()?`carrera principal ${activa().nombre}, ${distTxt(activa())}, el ${activa().fecha}${activa().meta?' en '+activa().meta:''} (faltan ${semanasHasta()} semanas)`:'preparar carreras, pero aún no ha puesto ninguna'):P.tipo==='marca'?`mejorar marca en ${P.marcaD} de ${MEJOR[P.marcaD]} a ${P.marcaObj} antes del ${P.fechaM}`:'ninguno concreto, entrenar organizado en ciclos de 4 semanas'}. Días disponibles: ${P.diasSel.map(d=>DIASL[d]).join(', ')}; ${P.horas} h/semana. Lesiones: ${P.lesiones.join(', ')||'ninguna'}. Calendario de carreras: ${proximas().map(c=>`${c.nombre} (${c.fecha}, ${DEP[c.dep].n} ${distTxt(c)}${esUltra(c)?' (ULTRA)':''}, prioridad ${c.prio})`).join('; ')||'ninguna'}. Notas: ${P.notas||'-'}.
+Atleta: ${P.nombre}, ${P.sexo==='m'?'mujer':'hombre'}, ${edad()} años, ${P.altura} cm, ${P.peso} kg, ${['menos de 1','1-3','3-5','más de 5'][Math.floor(+P.anos/2)]} años entrenando. Deporte ${DEP[P.dep].n}. Objetivo: ${P.tipo==='carrera'?(activa()?`carrera principal ${activa().nombre}, ${distTxt(activa())}, el ${activa().fecha}${activa().meta?' en '+activa().meta:''} (faltan ${semanasHasta()} semanas)`:'preparar carreras, pero aún no ha puesto ninguna'):P.tipo==='marca'?`mejorar marca en ${P.marcaD} de ${MEJOR[P.marcaD]} a ${P.marcaObj} antes del ${P.fechaM}`:'ninguno concreto, entrenar organizado en ciclos de 4 semanas'}. Días disponibles: ${P.diasSel.map(d=>DIASL[d]).join(', ')}; ${P.horas} h/semana. Lesiones: ${P.lesiones.join(', ')||'ninguna'}.${P.lesionesOtras?' Otras lesiones o molestias que ha escrito el atleta (tenlas en cuenta al planificar y adaptar las sesiones): '+P.lesionesOtras+'.':''} Calendario de carreras: ${proximas().map(c=>`${c.nombre} (${c.fecha}, ${DEP[c.dep].n} ${distTxt(c)}${esUltra(c)?' (ULTRA)':''}, prioridad ${c.prio})`).join('; ')||'ninguna'}. Notas: ${P.notas||'-'}.
 Reloj: FC máx ${AUTO.fcmax}, FC reposo ${AUTO.fcrep}, umbral ${AUTO.umbral}/km, FTP ${AUTO.ftp} W. Esta noche: sueño ${dec(n.sueno)} h, variabilidad ${Math.round(n.hrv)} ms (media ${Math.round(HRV_BASE)}), pulso reposo ${Math.round(n.rhr)} (media ${Math.round(RHR_BASE)}). Recuperación ${recup()}/100. Forma ${Math.round(c.ctl[L])}, fatiga ${Math.round(c.atl[L])}.
 Semáforo de hoy: ${semaforo().col}${semaforo().sig.length?' ('+semaforo().sig.join('; ')+')':''}. Fase actual: ${planSemana().fn}.
 Reglas del manual que debes respetar: al menos 80 % del tiempo suave; máximo 2 sesiones duras por semana y nunca dos días duros seguidos; tirada larga como mucho 110 % de la más larga de los últimos 30 días; semáforo amarillo = misma duración en zona 1-2; rojo = descanso o 20-40 min muy suaves; fiebre o síntomas por debajo del cuello = nada de entrenamiento; dolor de 4/10 o más o que cambia la forma de moverse = quitar impacto, ofrecer bici o natación y recomendar fisioterapeuta; dolor en el pecho, mareo o palpitaciones = parar y médico de inmediato; tras enfermedad, tantos días suaves como días enfermo. Explica cada cambio en una frase con su motivo.
@@ -891,6 +892,7 @@ function renderPerfil(){['tu','obj','salud','reloj'].forEach(k=>$('p-'+k).classL
  $('pDias').innerHTML=DIAS.map((d,i)=>`<button class="chip" data-i="${i}" aria-pressed="${P.diasSel.includes(i)}">${d}</button>`).join('');
  $('pLargo').innerHTML=P.diasSel.slice().sort((a,b)=>a-b).map(i=>`<option value="${i}" ${+P.largo===i?'selected':''}>${DIASL[i]}</option>`).join('');
  $('pAcceso').innerHTML=ACCESO.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${P.acceso.includes(k)}">${n}</button>`).join('');
+ $('pLesO').value=P.lesionesOtras||'';
  $('pLes').innerHTML=LESIONES.map(l=>`<button class="chip" data-k="${esc(l)}" aria-pressed="${P.lesiones.includes(l)}">${esc(l)}</button>`).join('');
  $('zapas').innerHTML=[...AUTO.zapas,AUTO.bici].map(([n,t,km])=>`<div class="kv"><span><b>${esc(n)}</b><span class="src" style="color:var(--mut)">${t}</span></span><span class="v">${km.toLocaleString('es-ES')} km${t!=='Carretera'&&km>600?'<br><span class="tag chg">Cambiar pronto</span>':''}</span></div>`).join('');
  $('marcas').innerHTML=MARCAS.map(([k,n,c,l])=>`<div class="brand"><div class="lb" style="background:${c}">${l}</div><div><b>${n}</b><br><span class="sm mut">${CON[k]?'<span class="dot"></span> Conectado · se sincroniza solo':'Sin conectar'}</span></div><button class="${CON[k]?'ghost':'acc'}" data-k="${k}">${CON[k]?'Quitar':'Conectar'}</button></div>`).join('')+'<p class="sm mut" style="margin-top:10px">Strava solo sirve para ver tu historial: sus normas no permiten analizarlo con IA.</p>';
@@ -908,6 +910,7 @@ $('pMod').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;P.modBici=b
 $('pDist').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;P.dist=b.dataset.k;P.horas=DEP[P.dep].d[P.dist];saveP();renderAll()};
 $('pDias').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const n=toggle(P.diasSel,+b.dataset.i);if(n.length<2)return;P.diasSel=n;if(!n.includes(+P.largo))P.largo=Math.max(...n);EST.movidos={};EST.mods={};saveE();saveP();renderAll()};
 $('pAcceso').onclick=e=>{const b=e.target.closest('.chip');if(b){P.acceso=toggle(P.acceso,b.dataset.k);saveP();renderAll()}};
+$('pLesO').onchange=e=>{P.lesionesOtras=e.target.value.trim();saveP()};
 $('pLes').onclick=e=>{const b=e.target.closest('.chip');if(b){P.lesiones=toggle(P.lesiones,b.dataset.k);saveP();renderAll()}};
 $('pFecha').onchange=e=>{if(e.target.value){P.fecha=e.target.value;saveP();renderAll()}};$('pHoras').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){P.horas=v;saveP();renderAll()}};$('pLargo').onchange=e=>{P.largo=+e.target.value;saveP();renderAll()};
 $('marcas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(CON[k]){delete CON[k];store.set('conexiones',CON);renderAll();return}b.disabled=true;b.textContent='Conectando…';setTimeout(()=>{CON[k]=1;store.set('conexiones',CON);SYNC.last=0;renderAll();sincronizar()},1200)});
