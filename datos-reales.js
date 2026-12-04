@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "entrevista.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", ...(window.SUPABASE ? ["rutas-reales.js", "entrevista.js", "material.js"] : [])];
     for (const f of ficheros) {
       try {
         extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());
@@ -163,7 +163,8 @@ async function cargar() {
 
   // Ficha del atleta: la de la nube manda si es más reciente que la de este móvil.
   try {
-    const { data: f } = await supabase.from("perfiles").select("ficha").maybeSingle();
+    const { data: f } = await supabase.from("perfiles").select("ficha, reloj").maybeSingle();
+    window.RELOJ = f?.reloj || null;
     const local = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
     if (f?.ficha && (!local || (f.ficha.actualizado || 0) > (local.actualizado || 0))) {
       localStorage.setItem("fondo3.perfil", JSON.stringify(f.ficha));
@@ -214,6 +215,10 @@ async function cargar() {
           nombre: a.nombre,
         };
       });
+
+    // Pulso más alto visto en tus entrenos (si intervals.icu no tiene el máximo configurado).
+    const maxVistos = acts.map((a) => a.datos?.max_heartrate).filter((x) => x > 120 && x < 230);
+    window.FCMAX_OBS = maxVistos.length ? Math.max(...maxVistos) : null;
 
     const w = {
       s: serie60(bien, "sueno_s", (x) => x / 3600),

@@ -68,6 +68,17 @@
         sudoracion: { type: "string", enum: ["0", "1", "2"], description: "0 poco, 1 normal, 2 mucho" },
         tolera_geles: { type: "string", enum: ["bien", "regular", "mal"] },
         alergias: { type: "string" },
+        umbrales: {
+          type: "object",
+          description: "Valores fisiológicos que el atleta conoce o confirma (de un test, del reloj o de un laboratorio). Mandan sobre los calculados.",
+          properties: {
+            fc_max: { type: "integer" },
+            fc_umbral: { type: "integer", description: "pulso en el umbral de carrera" },
+            ritmo_umbral: { type: "string", description: "ritmo umbral de carrera, m:ss por km" },
+            ftp: { type: "integer", description: "vatios" },
+            ritmo_nado: { type: "string", description: "ritmo umbral de natación (CSS), m:ss por 100 m" },
+          },
+        },
         notas: { type: "string", description: "Todo lo demás importante para entrenarle: marcas recientes, volumen actual, historial de lesiones, trabajo y horarios, sueño, estrés, preferencias, lo que le gusta y lo que no, ciclo menstrual si aplica. Escribe la ficha completa, no solo lo nuevo." },
         entrevista_completa: { type: "boolean" },
       },
@@ -116,6 +127,11 @@
     pon("geles", i.tolera_geles, "geles");
     pon("alergias", i.alergias, "alergias");
     pon("notas", i.notas, "notas");
+    if (i.umbrales && typeof i.umbrales === "object") {
+      P.fisio = { ...(P.fisio || {}), ...i.umbrales };
+      window.aplicaUmbrales?.();
+      hechos.push("umbrales (zonas y ritmos recalculados)");
+    }
     if (i.entrevista_completa) {
       P.entrevista = "hecha";
       window.ENTREVISTA_PENDIENTE = false;
@@ -147,10 +163,10 @@ Bloques, en este orden:
 1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
 2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente.
 3. Objetivos: carreras de la temporada con fecha, distancia, prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
-4. Marcas y niveles: últimos tiempos en 5K, 10K, media o maratón, ritmo o pulso de umbral si lo sabe, FTP en bici, 100 m nadando.
+4. Marcas y niveles: últimos tiempos en 5K, 10K, media o maratón, ritmo o pulso de umbral si lo sabe, pulso máximo, FTP en bici, 100 m nadando. Guarda los valores que conozca en guardar_perfil.umbrales: con ellos se calculan todas sus zonas y ritmos.
 5. Disponibilidad: qué días puede entrenar, cuántas horas a la semana, qué día prefiere para la tirada larga, horario (mañana o tarde) y si puede hacer dobles.
 6. Salud: lesiones actuales y pasadas, molestias, si tiene alguna condición médica o toma medicación relevante.
-7. Medios: piscina, rodillo, gimnasio, montaña o pista cerca, potenciómetro.
+7. Medios y material: piscina, rodillo, gimnasio, montaña o pista cerca, potenciómetro, y qué zapatillas, bicis y material usa (guárdalo con guardar_material). Dile que puede mandarte fotos de su material y de la comida deportiva que compra.
 8. Vida: trabajo y horarios, sueño, estrés, y cómo se lleva con geles, comidas en carrera y alergias. Si es mujer: si quiere registrar el ciclo, anticonceptivo hormonal y etapa (embarazo, posparto, menopausia).
 9. Preferencias: qué le motiva, qué entrenos le gustan o le aburren, si quiere fuerza.
 Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, resume en pocas frases cómo vas a enfocar su entrenamiento, llama a guardar_perfil con entrevista_completa=true y pregúntale si está de acuerdo.`;
