@@ -2,6 +2,28 @@
 // cada paso con ritmo, pulso o vatios, sensaciones, zonas, carga estimada, comida y bebida.
 // datos-reales.js mete este código al final del bloque principal de la app.
 (function () {
+  // ---------- Hidratos durante el entreno según duración E intensidad ----------
+  // Base: Jeukendrup 2014 (Sports Med 44:S25) y posición ACSM/AND/Dietitians of Canada 2016.
+  // A intensidad suave se usa sobre todo grasa y el glucógeno da de sobra para menos de 2 h:
+  // no hace falta comer. Las cantidades altas (60-90 g/h) son para sesiones largas o exigentes.
+  const DURO = /series|umbral|tempo|ritmo|vo2|fartlek|test|cuestas|intervalo|competi|sweet|Z3|Z4|Z5/i;
+  window.sesionSuave = (s) => !!s && !s.race && s.sp !== "rest" && !DURO.test((s.n || "") + " " + (s.z || ""));
+  window.hcHora = function (min, s) {
+    const h = (min || 0) / 60, suave = window.sesionSuave(s), carrera = !!(s && s.race);
+    let g, txt;
+    if (carrera) {
+      g = h < 1.25 ? 0 : h < 2 ? 45 : h < 2.5 ? 60 : 80;
+      txt = g ? `${g === 80 ? "60–90" : g === 60 ? "60" : "30–60"} g de hidratos por hora, empezando pronto y en tomas pequeñas.` : "En menos de 75 min no hace falta comer: como mucho un enjuague con bebida.";
+    } else if (suave) {
+      g = h < 2 ? 0 : h < 3 ? 30 : 45;
+      txt = g ? `${g === 30 ? "Unos 30" : "30–60"} g de hidratos por hora: a ritmo suave no hace falta más, y sirve para acostumbrar el estómago.` : "No hace falta comer: a intensidad suave usas sobre todo grasa y tu glucógeno da de sobra para menos de 2 h.";
+    } else {
+      g = h < 1.25 ? 0 : h < 2 ? 40 : h < 3 ? 60 : 75;
+      txt = g ? `${g === 40 ? "30–45" : g === 60 ? "Unos 60" : "60–90"} g de hidratos por hora: la intensidad alta gasta glucógeno rápido.` : "No hace falta comer en menos de 75 min, aunque sea intenso.";
+    }
+    return { g, txt, fuente: "Según Jeukendrup 2014 y la posición del ACSM de 2016: la cantidad depende de la duración y de la intensidad." };
+  };
+
   // ---------- Umbrales reales: lo que cuentas al entrenador > intervals.icu > tus entrenos ----------
   function aplicaUmbrales() {
     const R = window.RELOJ || {}, F = P.fisio || {}, src = (AUTO.src = {});
@@ -125,9 +147,9 @@
     return `<div class="fbloque"><h3>Material para este entreno</h3>${filas || `<p class="mut">Aún no tienes registrado el material que va con este entreno.</p>`}${faltan.length ? `<p class="sm mut" style="margin-top:8px">Si tienes ${faltan.map((x) => x.toLowerCase()).join(", ")}, díselo al entrenador (o mándale una foto 📷) y te diré cuándo usarlo.</p>` : ""}</div>`;
   }
 
-  function durante(min) {
+  function durante(min, s) {
     if (!window.nutricionPara) return "";
-    const n = window.nutricionPara(min);
+    const n = window.nutricionPara(min, s);
     if (!n) return "";
     if (!n.plan.length) return `<p class="sm mut">Objetivo: ${n.objetivo} g de hidratos por hora. Mándale al entrenador fotos de tus geles, barritas o bebidas (📷 en el chat) y te montaré el plan con lo que tienes.</p>`;
     return `<div class="fnut"><div class="sm"><b>Tu plan con lo que tienes</b> · objetivo ${n.objetivo} g/h, total ${n.total} g</div>${n.plan.map((x) => `<div class="fp"><span class="fd">${x.min ? `min ${x.min}` : "todo"}</span><div>${esc(x.txt)}</div></div>`).join("")}</div>`;
@@ -136,7 +158,7 @@
   function seccionSesion(s) {
     if (s.sp === "rest") return "";
     const e = estimar(s), L0 = pasos(s), zonasUsadas = [...new Set(e.L.filter((p) => p.z >= 0).map((p) => p.z))].sort();
-    const h = e.sec / 3600, cho = h < 1 ? "No hace falta comer. Agua si hace calor." : h < 1.5 ? "30–60 g de hidratos por hora (1 gel o una barrita)." : "60–90 g de hidratos por hora: empieza a los 30–40 min y repite cada 20–30 min.";
+    const h = e.sec / 3600, HC = window.hcHora(e.sec / 60, s), cho = HC.txt + (HC.g ? "" : " Agua, y sales si hace calor.");
     const liq = h < 0.75 ? "Bebe antes y al terminar." : "500–750 ml por hora con sales si sudas mucho o hace calor.";
     const datos = [
       ["Duración", fmtMin(e.sec / 60)],
@@ -151,7 +173,7 @@
       <div class="fbloque"><h3>Paso a paso</h3>${L0.map((p) => (p.rep ? `<div class="frep"><div class="frh">${p.rep} × repeticiones</div>${p.arr.map((q) => paso(q, s)).join("")}</div>` : paso(p, s))).join("")}</div>
       ${zonasUsadas.length && s.sp !== "str" ? `<div class="fbloque"><h3>Tus zonas en esta sesión</h3><table><tr><th>Zona</th><th>Pulso</th><th class="n">${s.sp === "bike" ? "Vatios" : s.sp === "swim" ? "/100 m" : esMontana(s) ? "Esfuerzo" : "Ritmo /km"}</th></tr>${zonasUsadas.map((z) => { const Z = ZONAS[z], [a, b] = fcZ(Z[2], Z[3]); return `<tr><td><b>${Z[0]}</b> ${ZN[z]}</td><td>${a}–${b}</td><td class="n">${esMontana(s) ? RPE[z] : esc(objPaso({ z, t: "" }, s).split(" · ")[0])}</td></tr>`; }).join("")}</table></div>` : ""}
       ${bloqueMaterial({ ...s, min: e.sec / 60 })}
-      <div class="fbloque"><h3>Comida y bebida</h3><p><b>Antes:</b> ${h >= 1.5 ? "comida con hidratos 2–3 h antes." : "algo ligero si tienes hambre."}</p>${(() => { const d = durante(e.sec / 60); return d.includes("fnut") ? `<p><b>Durante:</b> ${liq}</p>${d}` : `<p><b>Durante:</b> ${cho} ${liq}</p>${d}`; })()}<p><b>Después:</b> hidratos y 20–30 g de proteína en la primera hora.</p></div>`;
+      <div class="fbloque"><h3>Comida y bebida</h3><p><b>Antes:</b> ${h >= 1.5 ? "comida con hidratos 2–3 h antes." : "algo ligero si tienes hambre."}</p>${(() => { const d = durante(e.sec / 60, s); return d.includes("fnut") ? `<p><b>Durante:</b> ${esc(HC.txt)} ${liq}</p>${d}` : `<p><b>Durante:</b> ${cho} ${liq}</p>${d}`; })()}<p class="sm mut">${HC.fuente}</p><p><b>Después:</b> hidratos y 20–30 g de proteína en la primera hora.</p></div>`;
   }
 
   function fichaEntreno(i) {
