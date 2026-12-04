@@ -248,7 +248,8 @@ async function cargar() {
       r: serie60(bien, "fc_reposo"),
     };
     const faltan = [!w.s && "sueño", !w.h && "VFC", !w.r && "pulso en reposo"].filter(Boolean);
-    if (faltan.length) avisos.push(`Aún no hay al menos 7 días de ${faltan.join(", ")}: esa parte se muestra simulada. Revisa en intervals.icu que esté activada la importación desde Suunto.`);
+    // Sin al menos 7 noches reales, la app no enseña datos de salud (nada simulado).
+    window.SIN_SALUD = faltan;
 
     const NOMBRES = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza" };
     const recientes = ACTS.slice(-5).map((a) => ({ t: new Date(a.f + "T12:00").getTime(), txt: `${NOMBRES[a.sp]} ${Math.round(a.min)} min · ${a.km.toFixed(1).replace(".", ",")} km` }));

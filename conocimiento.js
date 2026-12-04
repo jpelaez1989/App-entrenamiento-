@@ -148,7 +148,7 @@ ${METODO}
 
 ${umbralesConfirmados()}
 
-${resumenReal()}
+${resumenReal()}${window.SIN_SALUD && window.SIN_SALUD.length ? `\nSIN DATOS REALES DE ${window.SIN_SALUD.join(", ").toUpperCase()}: los valores de sueño, variabilidad, pulso en reposo, recuperación y semáforo del contexto son de relleno; no los menciones ni decidas con ellos.` : ""}
 
 ${criterioPrueba()}
 

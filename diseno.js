@@ -43,6 +43,12 @@
     `<div class="fila"><span class="ic">${ic}</span><span><b>${nombre}</b>${nota ? `<br><span class="sm mut">${nota}</span>` : ""}</span><span class="val">${valor}${unidad ? `<small>${unidad}</small>` : ""}</span>${tendencia}</div>`;
 
   function pintaSalud() {
+    const falta = window.SUPABASE && window.SIN_SALUD && window.SIN_SALUD.length;
+    if (semaforoCard) semaforoCard.style.display = falta ? "none" : "";
+    if (falta) {
+      salud.innerHTML = `<div class="card" style="text-align:center;padding:22px 18px"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de salud</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")}. Conecta tu reloj a intervals.icu y activa la importación de sueño y bienestar. Mientras tanto no te enseño nada inventado.</p></div>`;
+      return;
+    }
     try {
       const n = NOCHE(), r = recup(), c = carga(), L = c.ctl.length - 1;
       const sMedia = media(SUENO60.slice(-8, -1)), hMedia = HRV_BASE, rMedia = RHR_BASE;
