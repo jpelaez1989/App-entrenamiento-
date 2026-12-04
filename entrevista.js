@@ -43,6 +43,7 @@
         peso_kg: { type: "number" },
         anos_entrenando: { type: "number", description: "años entrenando resistencia de forma regular" },
         deporte_principal: { type: "string", enum: Object.keys(DEP) },
+        especialidad_ciclismo: { type: "string", enum: ["carretera", "gravel", "mtb"], description: "Si hace ciclismo: carretera, gravel o montaña" },
         tipo_objetivo: { type: "string", enum: ["carrera", "marca", "forma"], description: "carrera = preparar carreras; marca = bajar un tiempo o subir potencia; forma = sin objetivo" },
         carrera_principal: {
           type: "object",
@@ -59,7 +60,13 @@
               fecha: { type: "string", description: "AAAA-MM-DD" },
               deporte: { type: "string", enum: Object.keys(DEP) },
               distancia: { type: "string", description: "Categoría (por ejemplo Maratón, 70.3, Ultra 80 a 120 km). Si das km, se calcula sola." },
-              km: { type: "number", description: "Kilómetros exactos de la prueba" },
+              km: { type: "number", description: "Kilómetros exactos de la prueba (no triatlón)" },
+              modalidad: { type: "string", enum: ["carretera", "gravel", "mtb"], description: "Solo ciclismo" },
+              nado_m: { type: "number", description: "Triatlón: metros de natación" },
+              bici_km: { type: "number", description: "Triatlón: km de bici" },
+              bici_desnivel_m: { type: "number" },
+              carrera_km: { type: "number", description: "Triatlón: km de carrera a pie" },
+              carrera_desnivel_m: { type: "number" },
               desnivel_m: { type: "number", description: "Desnivel positivo exacto en metros" },
               prioridad: { type: "string", enum: ["A", "B", "C"] },
               objetivo_tiempo: { type: "string" },
@@ -108,6 +115,7 @@
     pon("peso", i.peso_kg, "peso");
     if (i.anos_entrenando != null) pon("anos", String(i.anos_entrenando < 1 ? 0 : i.anos_entrenando < 3 ? 2 : i.anos_entrenando < 5 ? 4 : 6), "años entrenando");
     pon("dep", i.deporte_principal, "deporte");
+    pon("modBici", i.especialidad_ciclismo, "especialidad de ciclismo");
     pon("tipo", i.tipo_objetivo, "tipo de objetivo");
     const cp = i.carrera_principal;
     if (cp) {
@@ -118,7 +126,7 @@
       hechos.push("carrera principal");
     }
     if (Array.isArray(i.carreras)) {
-      P.carreras = i.carreras.map((c, n) => ({ id: n + 1, nombre: c.nombre, fecha: c.fecha, dep: DEP[c.deporte] ? c.deporte : P.dep, dist: (c.km && categoria(DEP[c.deporte] ? c.deporte : P.dep, c.km, c.desnivel_m)) || c.distancia, km: c.km || null, dplus: c.desnivel_m || 0, prio: c.prioridad || "B", meta: c.objetivo_tiempo || "", res: c.resultado || "" }));
+      P.carreras = i.carreras.map((c, n) => ({ id: n + 1, nombre: c.nombre, fecha: c.fecha, dep: DEP[c.deporte] ? c.deporte : P.dep, ...(c.modalidad ? { mod: c.modalidad } : {}), ...(c.bici_km ? { tri: { nado: c.nado_m || 0, bici: c.bici_km, bdp: c.bici_desnivel_m || 0, carrera: c.carrera_km || 0, cdp: c.carrera_desnivel_m || 0 } } : {}), dist: (c.bici_km && catTri({ nado: c.nado_m || 0, bici: c.bici_km })) || (c.km && categoria(DEP[c.deporte] ? c.deporte : P.dep, c.km, c.desnivel_m)) || c.distancia, km: c.km || null, dplus: c.desnivel_m || 0, prio: c.prioridad || "B", meta: c.objetivo_tiempo || "", res: c.resultado || "" }));
       hechos.push(`${P.carreras.length} carreras`);
     }
     if (i.marca) {
@@ -171,7 +179,7 @@ Hazla como un entrenador de verdad en la primera reunión: por bloques, máximo 
 Bloques, en este orden:
 1. Quién es: nombre, edad o fecha de nacimiento, sexo, altura y peso.
 2. Historial: años entrenando, deportes que hace y cuánto entrena ahora (horas o km por semana), su sesión más larga reciente. Si hace montaña o ultras: la prueba más larga que ha terminado (km, desnivel y horas), cuántas horas seguidas aguanta hoy, si ha corrido de noche, si usa bastones y cómo le fue comiendo en carreras largas.
-3. Objetivos: carreras de la temporada con fecha, KILÓMETROS EXACTOS y DESNIVEL POSITIVO EXACTO (nunca rangos), prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
+3. Objetivos: carreras de la temporada con fecha, KILÓMETROS EXACTOS y DESNIVEL POSITIVO EXACTO (nunca rangos; en triatlón, metros de natación y km y desnivel de bici y de carrera; en ciclismo, si es carretera, gravel o montaña), prioridad (A principal, B, C) y tiempo que busca; o si quiere mejorar una marca o solo estar en forma.
 4. Marcas y niveles: últimos tiempos en 5K, 10K, media o maratón, ritmo o pulso de umbral si lo sabe, pulso máximo, FTP en bici, 100 m nadando. Guarda los valores que conozca en guardar_perfil.umbrales: con ellos se calculan todas sus zonas y ritmos.
 5. Disponibilidad: qué días puede entrenar, cuántas horas a la semana, qué día prefiere para la tirada larga, horario (mañana o tarde) y si puede hacer dobles.
 6. Salud: lesiones actuales y pasadas, molestias, si tiene alguna condición médica o toma medicación relevante.
