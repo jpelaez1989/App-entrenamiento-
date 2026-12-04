@@ -45,6 +45,7 @@
         anos_entrenando: { type: "number", description: "años entrenando resistencia de forma regular" },
         deporte_principal: { type: "string", enum: Object.keys(DEP) },
         especialidad_ciclismo: { type: "string", enum: ["carretera", "gravel", "mtb"], description: "Su especialidad principal de ciclismo" },
+        mujer: { type: "object", description: "Solo mujeres: etapa (ciclo, irregular, sin_regla, embarazo, posparto, perimenopausia, menopausia), anticonceptivo, registra (si/no), fur (AAAA-MM-DD), duracion (días), sintomas (lista), semanas, semanasParto, parto, suelo, lactancia, fractura, ferritina, escapes (si/no). Solo lo que haya dicho." },
         deportes: { type: "array", items: { type: "string", enum: ["asfalto", "trail", "bici", "natacion", "tri"] }, description: "TODOS los deportes que practica (sustituye la lista)" },
         especialidades_ciclismo: { type: "array", items: { type: "string", enum: ["carretera", "gravel", "mtb"] }, description: "Todas las modalidades de ciclismo que hace" },
         tipo_objetivo: { type: "string", enum: ["carrera", "marca", "forma"], description: "carrera = preparar carreras; marca = bajar un tiempo o subir potencia; forma = sin objetivo" },
@@ -119,6 +120,7 @@
     if (i.anos_entrenando != null) pon("anos", String(i.anos_entrenando < 1 ? 0 : i.anos_entrenando < 3 ? 2 : i.anos_entrenando < 5 ? 4 : 6), "años entrenando");
     pon("dep", i.deporte_principal, "deporte");
     pon("modBici", i.especialidad_ciclismo, "especialidad de ciclismo");
+    if (i.mujer && typeof i.mujer === "object") { P.mujer = { ...(P.mujer || {}), ...i.mujer }; hechos.push("salud femenina"); }
     if (Array.isArray(i.deportes) && i.deportes.length) { P.deportes = i.deportes; hechos.push("deportes"); }
     if (Array.isArray(i.especialidades_ciclismo) && i.especialidades_ciclismo.length) { P.modsBici = i.especialidades_ciclismo; hechos.push("ciclismo"); }
     window.normalizaDeportes?.(P);
@@ -194,7 +196,7 @@ El atleta ya rellenó un REGISTRO con sus datos básicos (ver ficha de arriba): 
 5. Disponibilidad: qué días puede entrenar, cuántas horas a la semana, qué día prefiere para la tirada larga, horario (mañana o tarde) y si puede hacer dobles.
 6. Salud: lesiones actuales y pasadas, molestias, si tiene alguna condición médica o toma medicación relevante.
 7. Medios y material: piscina, rodillo, gimnasio, montaña o pista cerca, potenciómetro, y qué zapatillas, bicis y material usa (guárdalo con guardar_material). Dile que puede mandarte fotos de su material y de la comida deportiva que compra.
-8. Vida: trabajo y horarios, sueño, estrés, y cómo se lleva con geles, comidas en carrera y alergias. Si es mujer: si quiere registrar el ciclo, anticonceptivo hormonal y etapa (embarazo, posparto, menopausia).
+8. Vida: trabajo y horarios, sueño, estrés, y cómo se lleva con geles, comidas en carrera y alergias. Si es mujer: en el registro ya contestó sobre su etapa, ciclo, anticonceptivo, síntomas, fracturas, ferritina y suelo pélvico (ver arriba); con tacto, profundiza solo en lo que falte o en lo que sea importante para su entrenamiento.
 9. Preferencias: qué le motiva, qué entrenos le gustan o le aburren, si quiere fuerza.
 Después de cada bloque que te conteste, guarda lo nuevo con guardar_perfil (en "notas" escribe la ficha completa acumulada). Al final, llama a guardar_perfil con entrevista_completa=true y preséntale SU PLAN construido desde cero con lo que te ha contado: cómo se organiza la temporada por bloques hasta cada carrera, cómo será su semana tipo (qué día cada cosa y por qué) y qué es lo más importante de las próximas 4 semanas. Dile que lo tiene en Plan y que a partir de mañana le escribirás cada día para ver cómo está y ajustar. Pregúntale si está de acuerdo.`;
   const SIEMPRE = `

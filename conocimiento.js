@@ -137,6 +137,30 @@ REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver aba
     const si = C.filter((c) => c.oficial), no = C.filter((c) => !c.oficial);
     return `DATOS OFICIALES DE SUS CARRERAS:\n${si.map((c) => `- ${c.nombre}: ${JSON.stringify(c.oficial).slice(0, 700)}`).join("\n") || "- ninguna comprobada todavía"}${no.length ? `\nSIN COMPROBAR EN INTERNET: ${no.map((c) => c.nombre).join(", ")}. Cuando venga al caso, búscalas con web_search, contrasta con fuentes fiables y guárdalas con guardar_datos_carrera.` : ""}`;
   }
+
+  // Salud femenina: lo que contó en el registro, para entrenarla de verdad como mujer.
+  function bloqueMujer() {
+    if (P.sexo !== "m") return "";
+    const M = P.mujer || {};
+    if (!M.etapa) return "ES MUJER y aún no has hablado con ella de su ciclo o etapa vital: pregúntalo con tacto cuando venga al caso.";
+    const ET = { ciclo: "ciclo regular", irregular: "ciclo irregular", sin_regla: "MÁS DE 3 MESES SIN REGLA sin embarazo", embarazo: "embarazada", posparto: "posparto", perimenopausia: "perimenopausia", menopausia: "menopausia" };
+    let dia = "";
+    if (M.fur && M.duracion) {
+      const d = Math.floor((hoy - parseIso(M.fur)) / 864e5);
+      if (d >= 0) dia = ` Hoy sería aproximadamente el día ${(d % M.duracion) + 1} de un ciclo de ${M.duracion} días (estimación por calendario: decide por cómo se encuentra, no por el calendario).`;
+    }
+    const s = (k) => (M[k] === "si" ? "sí" : M[k] === "no" ? "no" : "sin responder");
+    let t = `ES MUJER. Etapa: ${ET[M.etapa] || M.etapa}.${M.anticonceptivo ? ` Anticonceptivo hormonal: ${M.anticonceptivo}.` : ""}${M.registra ? ` Quiere registrar el ciclo: ${s("registra")}.` : ""}${dia}${M.sintomas?.length ? ` Síntomas que le afectan: ${M.sintomas.join(", ")}.` : ""}${M.etapa === "embarazo" ? ` Semanas: ${M.semanas || "?"}; visto bueno médico: ${s("okMedico")}.` : ""}${M.etapa === "posparto" ? ` Semanas desde el parto: ${M.semanasParto ?? "?"}; parto: ${M.parto || "?"}; suelo pélvico valorado: ${s("suelo")}; lactancia: ${s("lactancia")}.` : ""} Fracturas por estrés: ${s("fractura")}. Anemia o ferritina baja: ${s("ferritina")}. Escapes de orina al correr o saltar: ${s("escapes")}.`;
+    const alertas = [];
+    if (M.etapa === "sin_regla") alertas.push("La ausencia de regla más de 3 meses puede indicar baja disponibilidad de energía (RED-S): recomiéndale con tacto ver a su médico o ginecóloga, revisa que coma lo suficiente y no subas la carga hasta valorarlo");
+    if (M.fractura === "si") alertas.push("Antecedente de fractura por estrés: progresión de impacto prudente y vigila la energía disponible");
+    if (M.ferritina === "si") alertas.push("Anemia o ferritina baja: sugiérele analítica de control si hace tiempo de la última");
+    if (M.escapes === "si" || (M.etapa === "posparto" && M.suelo !== "si")) alertas.push("Suelo pélvico: recomiéndale fisioterapeuta de suelo pélvico y adapta el impacto");
+    if (M.etapa === "embarazo" && M.okMedico !== "si") alertas.push("Sin visto bueno médico no le pongas entrenos: pídele que lo consulte");
+    if (M.etapa === "posparto" && (M.semanasParto ?? 0) < 12) alertas.push("Menos de 12 semanas posparto: nada de correr; caminar, suelo pélvico y fuerza suave");
+    return t + (alertas.length ? ` A TENER EN CUENTA: ${alertas.join(". ")}.` : "");
+  }
+
   const ctxBase = contexto;
   contexto = () => {
     const ap = P.aprendizajes.length
@@ -145,6 +169,8 @@ REGLA DE DATOS: usa solo ritmos, pulsos o vatios que estén confirmados (ver aba
     return `${ctxBase()}
 
 DEPORTES QUE PRACTICA: ${(P.deportes || [P.dep]).map((d) => (window.DEPORTES || {})[d] || d).join(", ")}; principal: ${(window.DEPORTES || {})[P.dep] || P.dep}${(P.deportes || []).includes("bici") || P.dep === "bici" ? `; ciclismo: ${(P.modsBici || [P.modBici || "carretera"]).map((m) => (window.MODS_BICI || {})[m] || m).join(", ")}` : ""}. Planifica pensando en todos: mantén los secundarios y úsalos como entrenamiento cruzado sin restar a su objetivo principal.
+
+${bloqueMujer()}
 
 ${METODO}
 
