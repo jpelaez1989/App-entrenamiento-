@@ -80,7 +80,7 @@
   if (window.SUPABASE) {
     const sinEnvio = () => {
       const se = document.getElementById("semEnvio");
-      if (se) se.innerHTML = '<p class="sm mut">Los entrenos todavía no se envían solos a tu Suunto: de momento los ves aquí y en el modo guiado.</p>';
+      if (se) se.innerHTML = '<p class="sm mut">Los entrenos todavía no se envían solos a tu reloj: de momento los ves aquí y en el modo guiado.</p>';
       document.querySelectorAll("#hoyAcc [data-w]").forEach((b) => b.remove());
       const ae = document.getElementById("autoEnvio")?.closest(".card"); if (ae) ae.style.display = "none";
     };

@@ -9,9 +9,13 @@
   const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const guardarFicha = () => {
     P.actualizado = Date.now();
-    saveP();
-    window.SUPABASE.from("perfiles").upsert({ id: window.USUARIO, ficha: P }).then(() => {}, () => {});
+    saveP(); // se sube solo a la nube
+    syncZapas();
   };
+  // Las zapatillas registradas son las que usa la estrategia de carrera (Rutas).
+  function syncZapas() {
+    AUTO.zapas = P.material.filter((m) => /^zapatillas/.test(m.tipo)).map((m) => [m.nombre || TIPOS_MAT[m.tipo], /trail/.test(m.tipo) ? "Trail" : "Asfalto", +m.km || 0]);
+  }
 
   const TIPOS_MAT = {
     zapatillas_trail: "Zapatillas de trail",
@@ -198,12 +202,33 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
       <div class="alert calm"><p class="sm"><b>Lo más fácil:</b> en el chat pulsa 📷 y hazle una foto a tus zapatillas, tu bici o a los geles y barritas que compras. El entrenador lo reconoce, lo guarda aquí y lo tiene en cuenta en cada entreno.</p></div>
       <h2 class="titulo-seccion">Mi material</h2>
       <div class="lista">${P.material.map(filaMat).join("") || '<div class="fila"><span></span><span class="mut">Aún no hay material.</span><span></span><span></span></div>'}</div>
+      <details class="card" id="addMat" style="margin-top:12px"><summary class="sumrow"><b>+ Añadir material a mano</b></summary>
+        <label class="f" for="mTipo">Qué es</label><select id="mTipo">${Object.entries(TIPOS_MAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+        <label class="f" for="mNom">Marca y modelo</label><input id="mNom" placeholder="Ej.: Hoka Speedgoat 6">
+        <label class="f" for="mUso">Para qué lo usas (opcional)</label><input id="mUso" placeholder="Ej.: tiradas largas en montaña técnica">
+        <div class="g2"><div><label class="f" for="mKm">Km que lleva</label><input id="mKm" type="number" inputmode="numeric" min="0" placeholder="0"></div><div><label class="f" for="mVida">Vida útil (km)</label><input id="mVida" type="number" inputmode="numeric" min="0" placeholder="Ej.: 800"></div></div>
+        <p class="sm" id="mMsg" style="color:var(--bad);margin-top:6px"></p>
+        <button type="button" class="acc" id="mOk" style="width:100%;margin-top:8px">Guardar material</button>
+      </details>
       <h2 class="titulo-seccion">Mi despensa</h2>
-      <div class="lista">${P.despensa.map(filaCom).join("") || '<div class="fila"><span></span><span class="mut">Aún no hay productos.</span><span></span><span></span></div>'}</div>`;
+      <div class="lista">${P.despensa.map(filaCom).join("") || '<div class="fila"><span></span><span class="mut">Aún no hay productos.</span><span></span><span></span></div>'}</div>
+      <details class="card" id="addCom" style="margin-top:12px"><summary class="sumrow"><b>+ Añadir producto a mano</b></summary>
+        <label class="f" for="cTipo">Qué es</label><select id="cTipo">${Object.entries(TIPOS_COMIDA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+        <label class="f" for="cNom">Marca y producto</label><input id="cNom" placeholder="Ej.: Maurten Gel 100">
+        <div class="g2"><div><label class="f" for="cHc">Hidratos por unidad (g)</label><input id="cHc" type="number" inputmode="decimal" min="0"></div><div><label class="f" for="cNa">Sodio (mg)</label><input id="cNa" type="number" inputmode="numeric" min="0"></div><div><label class="f" for="cCaf">Cafeína (mg)</label><input id="cCaf" type="number" inputmode="numeric" min="0"></div><div><label class="f" for="cCant">Cuántos tienes</label><input id="cCant" type="number" inputmode="numeric" min="0"></div></div>
+        <p class="sm" id="cMsg" style="color:var(--bad);margin-top:6px"></p>
+        <button type="button" class="acc" id="cOk" style="width:100%;margin-top:8px">Guardar producto</button>
+      </details>`;
   }
   $("p-mat")?.addEventListener("click", (e) => {
-    const a = e.target.closest("[data-quitar-mat]"), b = e.target.closest("[data-quitar-com]");
-    if (a) { P.material = P.material.filter((m) => m.id !== a.dataset.quitarMat); }
+    const a = e.target.closest("[data-quitar-mat]"), b = e.target.closest("[data-quitar-com]"), v = (id) => (document.getElementById(id)?.value || "").trim();
+    if (e.target.id === "mOk") {
+      if (!v("mNom")) { document.getElementById("mMsg").textContent = "Pon la marca y el modelo."; return; }
+      P.material.push({ id: nuevoId(), alta: iso(hoy), tipo: v("mTipo"), nombre: v("mNom"), uso: v("mUso") || undefined, km: +v("mKm") || 0, vida_km: +v("mVida") || undefined });
+    } else if (e.target.id === "cOk") {
+      if (!v("cNom")) { document.getElementById("cMsg").textContent = "Pon la marca y el producto."; return; }
+      P.despensa.push({ id: nuevoId(), alta: iso(hoy), tipo: v("cTipo"), nombre: v("cNom"), hidratos_g: v("cHc") === "" ? undefined : +v("cHc"), sodio_mg: v("cNa") === "" ? undefined : +v("cNa"), cafeina_mg: +v("cCaf") || 0, cantidad: v("cCant") === "" ? undefined : +v("cCant") });
+    } else if (a) { P.material = P.material.filter((m) => m.id !== a.dataset.quitarMat); }
     else if (b) { P.despensa = P.despensa.filter((m) => m.id !== b.dataset.quitarCom); }
     else return;
     guardarFicha();
@@ -273,5 +298,6 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     return { objetivo, plan, total: Math.round(total) };
   };
 
+  syncZapas();
   pintaListas();
 })();

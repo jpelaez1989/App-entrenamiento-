@@ -167,3 +167,5 @@ input, select { border-radius: 14px; }
 #hoyHero.vacio::before { content: none; }
 #hoyHero.vacio { cursor: default; }
 .btnSinPlan { display: inline-block; margin-top: 14px; padding: 12px 20px; border-radius: 14px; background: var(--acento, #ff5a1f); color: #fff; font-weight: 700; text-decoration: none; }
+#perSeg { display: flex; gap: 2px; }
+#perSeg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

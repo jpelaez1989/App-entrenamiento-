@@ -134,4 +134,43 @@
   const rpSP = renderPlan;
   renderPlan = function () { rpSP(); aplicaSinPlan(); };
   aplicaSinPlan();
+
+  // ---------- Perfil sin piezas simuladas del prototipo ----------
+  if (window.SUPABASE) {
+    const rpReal = renderPerfil;
+    renderPerfil = function () {
+      rpReal();
+      // Material: el registrado de verdad, no una lista de ejemplo.
+      const z = document.getElementById("zapas");
+      if (z) {
+        const M = P.material || [];
+        z.innerHTML = (M.length ? M.map((m) => `<div class="kv"><span><b>${esc(m.nombre || "")}</b><span class="src" style="color:var(--mut)">${esc(m.uso || "")}</span></span><span class="v">${m.km != null ? (+m.km).toLocaleString("es-ES") + " km" : ""}</span></div>`).join("") : '<p class="sm mut">Aún no has registrado material.</p>') + '<button type="button" class="ghost" id="irMaterial" style="width:100%;margin-top:10px">Gestionar mi material</button>';
+        const p0 = z.previousElementSibling; if (p0 && p0.tagName === "P") p0.textContent = "Zapatillas, bicis y todo lo que usas para entrenar.";
+        document.getElementById("irMaterial").onclick = () => { perTab = "mat"; renderPerfil(); window.scrollTo(0, 0); };
+      }
+      // Relojes: estado real de la conexión con intervals.icu.
+      const mc = document.getElementById("marcas");
+      if (mc) {
+        const D = window.DATOS_REALES, n = D?.acts?.length || 0, disp = [...new Set((D?.acts || []).map((a) => a.src).filter(Boolean))];
+        mc.innerHTML = `<h2>Tus fuentes de datos</h2><div class="brand"><div class="lb" style="background:#e03a3e">i</div><div><b>intervals.icu</b><br><span class="sm mut">${n ? `<span class="dot"></span> Conectado · ${n} entrenos${disp.length ? " de " + esc(disp.slice(0, 3).join(", ")) : ""}` : "Sin datos todavía"}</span></div></div><p class="sm mut" style="margin-top:10px">Tu reloj (Suunto, Garmin, Coros, Polar…) manda los entrenos, el sueño y el pulso a intervals.icu, y la app los lee de ahí cada vez que la abres.</p>`;
+      }
+      document.querySelectorAll("#p-reloj > p.sm.mut").forEach((p) => { if (/simulad/i.test(p.textContent)) p.style.display = "none"; });
+      // Marca actual: solo si es real.
+      const ma = document.getElementById("mActual");
+      if (ma) ma.textContent = (P.marcas && P.marcas[P.marcaD]) || "—";
+    };
+  }
+
+  // ---------- Datos: sin descanso inventado ----------
+  if (window.SUPABASE && typeof renderDatos === "function") {
+    const rdBase = renderDatos;
+    renderDatos = function () {
+      rdBase();
+      const d = document.getElementById("d-sueno");
+      if (!d) return;
+      const falta = window.SIN_SALUD && window.SIN_SALUD.length;
+      [...d.children].forEach((c) => { if (c.id !== "sinSalud") c.style.display = falta ? "none" : ""; });
+      if (falta && !document.getElementById("sinSalud")) d.insertAdjacentHTML("afterbegin", `<div class="card" id="sinSalud" style="text-align:center"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de descanso</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")} en intervals.icu.</p></div>`);
+    };
+  }
 })();
