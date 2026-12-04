@@ -170,8 +170,6 @@ input, select { border-radius: 14px; }
 #perSeg { display: flex; gap: 2px; }
 #perSeg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Modo oscuro con media query: funciona en cualquier Safari de iPhone */
-@media (prefers-color-scheme: dark){:root{--bg:#0e0f11;--sf:#1a1c20;--soft:#24272c;--line:#2c2f35;--ink:#f3f3f2}}
 /* iPhone: el campo de fecha no se sale de su columna y el texto de los campos se ve */
 input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
 input, select, textarea { color: var(--ink); -webkit-text-fill-color: var(--ink); }
