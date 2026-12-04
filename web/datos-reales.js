@@ -4,16 +4,25 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const C = window.CONFIG || {};
+
+// Capa de diseño encima del estilo del prototipo.
+{
+  const l = document.createElement("link");
+  l.rel = "stylesheet";
+  l.href = "diseno.css";
+  document.head.appendChild(l);
+}
 const DEP = { running: "run", trail: "run", senderismo: "run", ciclismo: "bike", natacion: "swim", fuerza: "str" };
 const HORAS_ENTRE_SINCRONIZACIONES = 2;
 
 const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
 async function arrancar() {
-  // rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
+  // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
-  if (window.SUPABASE) {
-    for (const f of ["rutas-reales.js", "entrevista.js"]) {
+  {
+    const ficheros = ["diseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "entrevista.js"] : [])];
+    for (const f of ficheros) {
       try {
         extra += "\n" + (await (await fetch(f, { cache: "no-cache" })).text());
       } catch (_) {}
