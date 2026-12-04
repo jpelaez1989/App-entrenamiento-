@@ -85,3 +85,41 @@ input, select { border-radius: 14px; }
 
 /* Separación entre tarjetas dentro de las subpestañas */
 [id^="p-"] > * + *, [id^="pl-"] > * + *, [id^="r-"] > * + *, [id^="d-"] > * + * { margin-top: 14px; }
+
+/* ---------- Ficha del entreno (hoja que sube desde abajo) ---------- */
+#fichaEnt { position: fixed; inset: 0; z-index: 80; background: rgba(10, 12, 16, .45); display: none; align-items: flex-end; justify-content: center; }
+#fichaEnt.on { display: flex; animation: fade .2s ease; }
+@keyframes fade { from { opacity: 0 } }
+.fhoja { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.25); animation: sube .28s cubic-bezier(.2,.8,.2,1); overscroll-behavior: contain; }
+@keyframes sube { from { transform: translateY(40px); opacity: .6 } }
+.fcab { color: #fff; padding: 22px 20px 20px; position: relative; border-radius: 26px 26px 0 0; }
+.fcab::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgba(255,255,255,.5); }
+.fx { position: absolute; top: 14px; right: 14px; min-height: 36px; width: 36px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; font-size: 16px; }
+.fcuerpo { padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
+.fdatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.fdatos > div { background: var(--sf); border-radius: 16px; padding: 12px 14px; box-shadow: var(--sombra); }
+.fdatos span { display: block; font-size: 13px; color: var(--mut); }
+.fdatos b { font: 700 22px "Barlow Condensed", sans-serif; }
+.fbloque { background: var(--sf); border-radius: 20px; padding: 16px; margin-top: 12px; box-shadow: var(--sombra); }
+.fbloque h3 { margin-bottom: 10px; }
+.fbloque p + p { margin-top: 6px; }
+.fp { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+.fp:first-child { border-top: 0; }
+.fp > i { align-self: stretch; border-radius: 3px; }
+.fp .fo { font-weight: 700; margin: 2px 0; }
+.fp .fd { font: 700 18px "Barlow Condensed", sans-serif; white-space: nowrap; }
+.frep { border: 1.5px dashed var(--line); border-radius: 16px; padding: 4px 12px; margin: 8px 0; }
+.frh { font-weight: 700; font-size: 14px; color: var(--acc-ink); padding-top: 8px; }
+.facc { display: grid; gap: 10px; margin-top: 18px; }
+
+/* Días y sesión que se pueden tocar */
+#miniWeek button { pointer-events: auto !important; cursor: pointer; }
+#semana .row, #hoyHero, #diaDet { cursor: pointer; }
+#semana .row::after { content: "›"; color: var(--mut); font-size: 22px; grid-column: 4; }
+#semana .row { grid-template-columns: 46px minmax(0, 1fr) auto 10px; }
+#hoyHero::before { content: "Ver el entreno completo ›"; position: absolute; right: 18px; top: 18px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.2); padding: 5px 10px; border-radius: 20px; z-index: 1; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fotoBtn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; background: var(--sf2, #eceef3); font-size: 20px; cursor: pointer; }
+.fnut { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #fff6ee; }
+.fnut .fp { grid-template-columns: 64px 1fr; }
+.fbloque .rojo { color: #d93a2b; font-weight: 600; }

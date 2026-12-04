@@ -113,15 +113,38 @@ Deno.serve(async (req) => {
       if (error) throw error;
     }
 
-    await supabase.from("perfiles").upsert({ id: usuario, intervals_ultima_sincronizacion: new Date().toISOString() });
+    // 3. Tus umbrales configurados en intervals.icu (FTP, pulso umbral, pulso máximo, ritmo umbral)
+    let reloj: Record<string, unknown> | null = null;
+    try {
+      const atleta = await pedir("", clave);
+      const ajustes: Record<string, any>[] = Array.isArray(atleta?.sportSettings) ? atleta.sportSettings : [];
+      const de = (tipo: string) => ajustes.find((a) => Array.isArray(a.types) && a.types.includes(tipo)) ?? {};
+      const run = de("Run"), ride = de("Ride"), swim = de("Swim");
+      const mps = (v: unknown) => (num(v) ? v as number : null);
+      reloj = {
+        ftp: entero(ride.ftp),
+        fc_umbral_bici: entero(ride.lthr),
+        fc_umbral_carrera: entero(run.lthr),
+        fc_max: entero(run.max_hr ?? ride.max_hr),
+        ritmo_umbral_s_km: mps(run.threshold_pace) ? Math.round(1000 / (run.threshold_pace as number)) : null,
+        ritmo_nado_s_100: mps(swim.threshold_pace) ? Math.round(100 / (swim.threshold_pace as number)) : null,
+        fc_reposo: entero(atleta?.icu_resting_hr),
+        peso: num(atleta?.icu_weight ?? atleta?.weight),
+      };
+    } catch (e) {
+      console.error("umbrales:", String((e as Error)?.message ?? e)); // seguimos sin umbrales
+    }
+
+    await supabase.from("perfiles").upsert({ id: usuario, intervals_ultima_sincronizacion: new Date().toISOString(), ...(reloj ? { reloj } : {}) });
 
     const conVfc = filasBien.filter((f) => f.vfc_rmssd != null).length;
     const conSueno = filasBien.filter((f) => f.sueno_s != null).length;
     return new Response(
-      JSON.stringify({ entrenos: filasAct.length, dias_bienestar: filasBien.length, dias_con_vfc: conVfc, dias_con_sueno: conSueno }),
+      JSON.stringify({ entrenos: filasAct.length, dias_bienestar: filasBien.length, dias_con_vfc: conVfc, dias_con_sueno: conSueno, umbrales: reloj }),
       { headers: { ...cors, "Content-Type": "application/json" } },
     );
   } catch (e) {
+    console.error("sincronizar-intervals:", String((e as Error)?.message ?? e));
     return new Response(JSON.stringify({ error: String((e as Error).message ?? e) }), {
       status: 500,
       headers: { ...cors, "Content-Type": "application/json" },
