@@ -176,6 +176,7 @@
     document.body.style.overflow = "";
   }
   window.fichaEntreno = fichaEntreno;
+  window.resumenSesion = (s) => { const e = estimar(s); return { ...e, svg: grafico(e.L) }; };
 
   // Abrir la ficha al tocar un día: tira de días del plan, lista de la semana, semana de Hoy y la sesión de hoy.
   $("planStrip")?.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) fichaEntreno(+b.dataset.i); });
