@@ -9,7 +9,7 @@ const C = window.CONFIG || {};
 {
   const l = document.createElement("link");
   l.rel = "stylesheet";
-  l.href = "diseno.css";
+  l.href = "diseno.css?v=" + (window.VERSION_APP || Date.now());
   document.head.appendChild(l);
 }
 const DEP = { running: "run", trail: "run", senderismo: "run", ciclismo: "bike", natacion: "swim", fuerza: "str" };
