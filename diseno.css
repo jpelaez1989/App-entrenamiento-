@@ -173,3 +173,20 @@ input, select { border-radius: 14px; }
 /* iPhone: el campo de fecha no se sale de su columna y el texto de los campos se ve */
 input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
 input, select, textarea { color: var(--ink); -webkit-text-fill-color: var(--ink); }
+
+/* Registro: pantalla fija tipo app, sin la app por debajo y sin desplazar la página */
+html.registrando, html.registrando body { overflow: hidden; height: 100%; overscroll-behavior: none; }
+html.registrando .app, html.registrando nav.tabs, html.registrando #avisoDatos { display: none !important; }
+#alta.reg { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) max(20px, calc((100vw - 520px) / 2)) 0; overscroll-behavior: none; }
+#alta.reg .regCab { flex: none; }
+#alta.reg .regTit { font-size: 28px; margin: 0 0 6px; }
+#alta.reg .regCuerpo { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 8px; }
+#alta.reg .regPie { flex: none; padding: 10px 0 max(14px, env(safe-area-inset-bottom)); background: var(--bg); }
+#alta.reg label.f { margin-top: 10px; margin-bottom: 4px; display: block; }
+#alta.reg input, #alta.reg select { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+#alta.reg .chips { gap: 8px; }
+#alta.reg .chip { min-height: 38px; padding: 6px 13px; font-size: 14.5px; }
+#alta.reg .opt { padding-top: 10px; padding-bottom: 10px; }
+#alta.reg .over { margin: 0 !important; }
+#alta.reg .rcForm { padding: 4px 14px 14px; }
+#alta.reg .rcForm label.f { margin-top: 8px; }

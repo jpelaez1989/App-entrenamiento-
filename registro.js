@@ -8,28 +8,31 @@
   window.registroPendiente = pendiente;
 
   const MOD = { carretera: "Carretera", gravel: "Gravel", mtb: "Montaña (MTB)" };
-  const TITULOS = { tu: "Sobre ti", mujer: "Tu salud como mujer", deporte: "Tu deporte", semana: "Tu semana", carreras: "Tus carreras", reloj: "Tus datos del reloj" };
+  const TITULOS = { tu: "Sobre ti", salud: "Lesiones", mujer: "Tu salud como mujer", mujerDet: "Tu ciclo", mujerSalud: "Tu salud como mujer", deporte: "Tu deporte", semana: "Tu semana", carreras: "Tus carreras", reloj: "Tus datos del reloj" };
   // El paso de salud femenina solo aparece si es mujer.
-  const PASOS = () => ["tu", ...(R.Q.sexo === "m" ? ["mujer"] : []), "deporte", "semana", "carreras", "reloj"];
+  const PASOS = () => ["tu", "salud", ...(R.Q.sexo === "m" ? ["mujer", ...(conDetalle(R.Q.mujer?.etapa) ? ["mujerDet"] : []), "mujerSalud"] : []), "deporte", "semana", "carreras", "reloj"];
   const paso = () => PASOS()[R.k];
   const ETAPAS = [["ciclo", "Tengo la regla con normalidad"], ["irregular", "Ciclo irregular"], ["sin_regla", "Más de 3 meses sin regla (sin estar embarazada)"], ["embarazo", "Embarazada"], ["posparto", "Posparto o lactancia"], ["perimenopausia", "Perimenopausia"], ["menopausia", "Menopausia"]];
   const ANTI = [["no", "Ninguno"], ["pildora", "Píldora"], ["diu", "DIU hormonal"], ["implante", "Implante o inyección"], ["anillo", "Anillo o parche"]];
   const SINT = ["Dolor o calambres", "Cansancio", "Hinchazón", "Migraña", "Duermo peor", "Cambios de ánimo", "Sangrado abundante"];
   const siNo = (g, val) => `<div class="chips">${[["si", "Sí"], ["no", "No"]].map(([k, t]) => `<button type="button" class="chip" data-g="${g}" data-k="${k}" aria-pressed="${val === k}">${t}</button>`).join("")}</div>`;
-  function pasoMujer(M) {
+  const conDetalle = (e) => ["ciclo", "irregular", "perimenopausia", "embarazo", "posparto"].includes(e);
+  function pasoMujer(M, parte) {
     const e = M.etapa, conCiclo = ["ciclo", "irregular", "perimenopausia"].includes(e);
-    return `<p class="mut" style="margin-bottom:6px">Tu ciclo, el embarazo o la menopausia cambian cómo entrenar y recuperar. Es privado y solo sirve para ajustar tu entrenamiento. Deja en blanco lo que prefieras.</p>
-      <label class="f">¿En qué etapa estás?</label><div class="chips">${ETAPAS.map(([k, t]) => `<button type="button" class="chip" data-g="etapa" data-k="${k}" aria-pressed="${e === k}">${t}</button>`).join("")}</div>
-      ${conCiclo ? `<label class="f">Anticonceptivo hormonal</label><div class="chips">${ANTI.map(([k, t]) => `<button type="button" class="chip" data-g="anti" data-k="${k}" aria-pressed="${M.anticonceptivo === k}">${t}</button>`).join("")}</div>
+    const T = {};
+    T.mujer = `<p class="mut" style="margin-bottom:6px">Tu ciclo, el embarazo o la menopausia cambian cómo entrenar y recuperar. Es privado y solo sirve para ajustar tu entrenamiento. Deja en blanco lo que prefieras.</p>
+      <label class="f">¿En qué etapa estás?</label><div class="chips">${ETAPAS.map(([k, t]) => `<button type="button" class="chip" data-g="etapa" data-k="${k}" aria-pressed="${e === k}">${t}</button>`).join("")}</div>`;
+    T.mujerDet = `${conCiclo ? `<label class="f">Anticonceptivo hormonal</label><div class="chips">${ANTI.map(([k, t]) => `<button type="button" class="chip" data-g="anti" data-k="${k}" aria-pressed="${M.anticonceptivo === k}">${t}</button>`).join("")}</div>
         <label class="f">¿Quieres registrar tu ciclo para ajustar el día a día?</label>${siNo("registra", M.registra)}
-        <div class="g2"><div><label class="f" for="mFur">Primer día de tu última regla</label><input type="date" id="mFur" value="${esc(M.fur || "")}"></div><div><label class="f" for="mDur">Tu ciclo suele durar (días)</label><input type="number" id="mDur" inputmode="numeric" min="18" max="60" value="${esc(String(M.duracion || ""))}" placeholder="28"></div></div>
-        <label class="f">Síntomas que más te afectan al entrenar</label><div class="chips">${SINT.map((s) => `<button type="button" class="chip" data-g="sint" data-k="${esc(s)}" aria-pressed="${(M.sintomas || []).includes(s)}">${esc(s)}</button>`).join("")}</div>` : ""}
+        <div class="g2"><div><label class="f" for="mFur">Primer día de tu última regla</label><input type="date" id="mFur" value="${esc(M.fur || "")}"></div><div><label class="f" for="mDur">Tu ciclo suele durar (días)</label><input type="number" id="mDur" inputmode="numeric" min="18" max="60" value="${esc(String(M.duracion || ""))}" placeholder="28"></div></div>` : ""}
       ${e === "embarazo" ? `<div class="g2"><div><label class="f" for="mSem">Semanas de embarazo</label><input type="number" id="mSem" inputmode="numeric" min="1" max="42" value="${esc(String(M.semanas || ""))}"></div><div></div></div><label class="f">¿Tu médico o matrona te ha dado el visto bueno para entrenar?</label>${siNo("okMedico", M.okMedico)}` : ""}
       ${e === "posparto" ? `<div class="g2"><div><label class="f" for="mSemP">Semanas desde el parto</label><input type="number" id="mSemP" inputmode="numeric" min="0" value="${esc(String(M.semanasParto || ""))}"></div><div><label class="f" for="mParto">Tipo de parto</label><select id="mParto"><option value="">—</option><option value="vaginal" ${M.parto === "vaginal" ? "selected" : ""}>Vaginal</option><option value="cesarea" ${M.parto === "cesarea" ? "selected" : ""}>Cesárea</option></select></div></div>
-        <label class="f">¿Te han valorado el suelo pélvico?</label>${siNo("suelo", M.suelo)}<label class="f">¿Estás dando el pecho?</label>${siNo("lactancia", M.lactancia)}` : ""}
+        <label class="f">¿Te han valorado el suelo pélvico?</label>${siNo("suelo", M.suelo)}<label class="f">¿Estás dando el pecho?</label>${siNo("lactancia", M.lactancia)}` : ""}`;
+    T.mujerSalud = `${conCiclo ? `<label class="f">Síntomas que más te afectan al entrenar</label><div class="chips">${SINT.map((s) => `<button type="button" class="chip" data-g="sint" data-k="${esc(s)}" aria-pressed="${(M.sintomas || []).includes(s)}">${esc(s)}</button>`).join("")}</div>` : ""}
       <label class="f">¿Has tenido alguna fractura por estrés?</label>${siNo("fractura", M.fractura)}
       <label class="f">¿Te han dicho alguna vez que tienes anemia o la ferritina baja?</label>${siNo("ferritina", M.ferritina)}
       <label class="f">¿Se te escapa la orina al correr o saltar?</label>${siNo("escapes", M.escapes)}`;
+    return T[parte];
   }
   function leerMujer() {
     const M = R.Q.mujer, v = (id) => document.getElementById(id)?.value;
@@ -63,7 +66,7 @@
   function formCarrera() {
     const c = R.nueva;
     const tri = c.dep === "tri", bici = c.dep === "bici";
-    return `<div class="card" style="margin-top:12px">
+    return `<div class="card rcForm" style="margin-top:4px">
       ${campo("rcNom", "Nombre de la carrera", 'placeholder="Ej.: Ultra Sierra Nevada"', c.nombre)}
       <label class="f">Tipo</label><div class="chips">${Object.entries(DEP).map(([k, v]) => chip("rcDep", k, v.n, c.dep === k)).join("")}</div>
       ${bici ? `<label class="f">Modalidad</label><div class="chips">${Object.entries(MOD).map(([k, v]) => chip("rcMod", k, v, (c.mod || "carretera") === k)).join("")}</div>` : ""}
@@ -119,10 +122,11 @@
       ${campo("rN", "Nombre", 'autocomplete="given-name"', Q.nombre)}
       <div class="g2"><div><label class="f" for="rS">Sexo</label><select id="rS"><option value="h" ${Q.sexo !== "m" ? "selected" : ""}>Hombre</option><option value="m" ${Q.sexo === "m" ? "selected" : ""}>Mujer</option></select></div>${campo("rNac", "Fecha de nacimiento", 'type="date"', Q.registro ? Q.nac : "")}</div>
       <div class="g2">${campo("rAlt", "Altura (cm)", 'type="number" inputmode="numeric"', Q.registro ? Q.altura : "")}${campo("rPeso", "Peso (kg)", 'type="number" inputmode="decimal" step="0.1"', Q.registro ? Q.peso : "")}</div>
-      <label class="f" for="rAnos">Años entrenando</label><select id="rAnos">${[["0", "Menos de 1"], ["2", "1 a 3"], ["4", "3 a 5"], ["6", "Más de 5"]].map(([v, t]) => `<option value="${v}" ${String(Q.anos) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label class="f" for="rAnos">Años entrenando</label><select id="rAnos">${[["0", "Menos de 1"], ["2", "1 a 3"], ["4", "3 a 5"], ["6", "Más de 5"]].map(([v, t]) => `<option value="${v}" ${String(Q.anos) === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+    if (ps === "salud") b = `
       <label class="f">Lesiones que tienes ahora o se te repiten</label><div class="chips">${LESIONES.map((l) => chip("les", l, l, Q.lesiones.includes(l))).join("")}</div>
-      <label class="f" for="rLesO">Otras lesiones o molestias</label><textarea id="rLesO" rows="3" placeholder="Por ejemplo: rotura de fibras en el isquio hace 6 meses, operado de menisco en 2022, hernia discal…" style="width:100%;font:16px 'DM Sans',sans-serif;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);color:var(--ink);resize:vertical">${esc(Q.lesionesOtras || "")}</textarea>`;
-    if (ps === "mujer") b = pasoMujer(Q.mujer);
+      <label class="f" for="rLesO">Otras lesiones o molestias</label><textarea id="rLesO" rows="4" placeholder="Por ejemplo: rotura de fibras en el isquio hace 6 meses, operado de menisco en 2022, hernia discal…" style="width:100%;font:16px 'DM Sans',sans-serif;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);color:var(--ink);resize:vertical">${esc(Q.lesionesOtras || "")}</textarea>`;
+    if (ps.startsWith("mujer")) b = pasoMujer(Q.mujer, ps);
     if (ps === "deporte") b = `
       ${window.selectorDeportes(Q)}
       <label class="f">¿Qué buscas?</label>${TIPOS.map(([t, n, d]) => `<button type="button" class="opt" data-tipo="${t}" aria-pressed="${Q.tipo === t}"><span class="r"></span><span><b>${n}</b><br><span class="sm mut">${d}</span></span></button>`).join("")}`;
@@ -131,16 +135,19 @@
       <div class="g2">${campo("rH", "Horas por semana", 'type="number" inputmode="decimal" step="0.5"', Q.horas)}<div><label class="f" for="rL">Día de la sesión larga</label><select id="rL">${Q.diasSel.slice().sort((a, c) => a - c).map((i) => `<option value="${i}" ${+Q.largo === i ? "selected" : ""}>${DIASL[i]}</option>`).join("")}</select></div></div>
       <label class="f">Tienes a mano</label><div class="chips">${ACCESO.map(([kk, n]) => chip("acc", kk, n, Q.acceso.includes(kk))).join("")}</div>`;
     if (ps === "carreras") b = `
-      <p class="mut" style="margin-bottom:10px">Pon las carreras que ya tengas con sus km y desnivel exactos. El entrenador las buscará en internet para comprobar los datos oficiales. Si aún no lo tienes claro, puedes añadirlas después.</p>
+      <p class="mut" style="margin-bottom:10px;${R.nueva ? "display:none" : ""}">Pon las carreras que ya tengas con sus km y desnivel exactos. El entrenador las buscará en internet para comprobar los datos oficiales. Si aún no lo tienes claro, puedes añadirlas después.</p>
       ${Q.carreras.length ? `<div class="lista">${Q.carreras.map((c, i) => `<div class="fila"><span class="ic">🏁</span><span><b>${esc(c.nombre)}</b><br><span class="sm mut">${esc(DEP[c.dep].n)} · ${esc(distTxt(c))} · ${esc(c.fecha)} · ${c.prio}</span></span><span></span><button type="button" class="link" data-quitar="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>` : ""}
       ${R.nueva ? formCarrera() : `<button type="button" class="ghost" id="rcNueva" style="width:100%;margin-top:12px">+ Añadir una carrera</button>`}`;
     if (ps === "reloj") b = fuentes();
     const ult = ps === "reloj";
-    caja.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sm mut">Paso ${k + 1} de ${N}</span>${ps === "carreras" && !Q.carreras.length ? '<button class="link" id="rDespues">Las añadiré después</button>' : ""}</div>
-      <div class="bar" style="margin:10px 0 22px"><i style="width:${((k + 1) / N) * 100}%;background:var(--acc)"></i></div>
-      ${ps === "tu" ? '<p class="over" style="margin-bottom:4px">Bienvenido</p>' : ""}<h1 style="font-size:32px;margin-bottom:16px">${TITULOS[ps]}</h1>
-      <div style="flex:1">${b}</div><p class="sm" style="color:var(--bad)" id="rMsg"></p>
-      <div style="display:flex;gap:10px;margin-top:20px">${k > 0 ? '<button class="ghost" id="rBack">Atrás</button>' : ""}<button class="acc" id="rNext" style="flex:1">${ult ? "Empezar con mi entrenador" : "Siguiente"}</button></div>`;
+    document.documentElement.classList.add("registrando");
+    caja.classList.add("reg");
+    caja.innerHTML = `<div class="regCab"><div style="display:flex;justify-content:space-between;align-items:center"><span class="sm mut">Paso ${k + 1} de ${N}</span>${ps === "carreras" && !Q.carreras.length ? '<button class="link" id="rDespues">Las añadiré después</button>' : ""}</div>
+      <div class="bar" style="margin:8px 0 14px"><i style="width:${((k + 1) / N) * 100}%;background:var(--acc)"></i></div>
+      ${ps === "tu" ? '<p class="over" style="margin-bottom:4px">Bienvenido</p>' : ""}<h1 class="regTit">${ps === "mujerDet" ? ({ embarazo: "Tu embarazo", posparto: "Tu posparto" }[Q.mujer.etapa] || "Tu ciclo") : TITULOS[ps]}</h1></div>
+      <div class="regCuerpo">${b}</div>
+      <div class="regPie" ${ps === "carreras" && R.nueva ? 'style="display:none"' : ""}><p class="sm" style="color:var(--bad);margin:0 0 6px" id="rMsg"></p><div style="display:flex;gap:10px">${k > 0 ? '<button class="ghost" id="rBack">Atrás</button>' : ""}<button class="acc" id="rNext" style="flex:1">${ult ? "Empezar con mi entrenador" : "Siguiente"}</button></div></div>`;
+    caja.querySelector(".regCuerpo").scrollTop = 0;
   }
 
   function leer() {
@@ -152,8 +159,12 @@
       if (!nac) return msg("Pon tu fecha de nacimiento.");
       if (!(alt > 120 && alt < 230)) return msg("Pon tu altura en centímetros.");
       if (!(peso > 30 && peso < 200)) return msg("Pon tu peso en kilos.");
-      Object.assign(Q, { nombre: n, sexo: v("rS"), nac, altura: alt, peso, anos: v("rAnos"), lesionesOtras: (document.getElementById("rLesO")?.value || "").trim() });
+      Object.assign(Q, { nombre: n, sexo: v("rS"), nac, altura: alt, peso, anos: v("rAnos") });
     }
+    if (ps === "salud") {
+      Q.lesionesOtras = (v("rLesO") || "").trim();
+    }
+    if (ps === "mujerDet" || ps === "mujerSalud") leerMujer();
     if (ps === "mujer") { leerMujer(); if (!Q.mujer.etapa) return msg("Elige en qué etapa estás."); }
     if (ps === "deporte" && !Q.deportes.length) return msg("Elige al menos un deporte.");
     if (ps === "semana") {
@@ -171,6 +182,8 @@
     Object.keys(R.Q).forEach((k) => { P[k] = R.Q[k]; });
     saveP();
     cerrar();
+    document.documentElement.classList.remove("registrando");
+    caja.classList.remove("reg");
     try { renderAll(); } catch (_) {}
     // La entrevista empieza de nuevo, ya con los datos del registro.
     CHAT = [];
@@ -199,7 +212,7 @@
         pinta();
         return;
       }
-      if (paso() === "tu") { const ids = ["rN", "rS", "rNac", "rAlt", "rPeso", "rAnos", "rLesO"], keep = ids.map((id) => document.getElementById(id)?.value); pinta(); ids.forEach((id, n) => { const el = document.getElementById(id); if (el && keep[n] != null) el.value = keep[n]; }); return; }
+      if (paso() === "tu" || paso() === "salud") { const ids = ["rN", "rS", "rNac", "rAlt", "rPeso", "rAnos", "rLesO"], keep = ids.map((id) => document.getElementById(id)?.value); pinta(); ids.forEach((id, n) => { const el = document.getElementById(id); if (el && keep[n] != null) el.value = keep[n]; }); return; }
       pinta();
       return;
     }
