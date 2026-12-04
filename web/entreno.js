@@ -49,6 +49,33 @@
   const para = (n) => (PARA.find(([r]) => r.test(n)) || [0, ""])[1];
   const zcol = (z) => (z < 0 ? "var(--line)" : ZCOL[z]);
   const deporteDe = (p, s) => (s.sp === "brick" ? (/^Bici|Transición/.test(p.t) ? "bike" : "run") : s.sp);
+  // MONTAÑA: el ritmo por km no sirve (depende de la pendiente y del terreno).
+  // Se entrena por pulso, sensaciones, tiempo y desnivel.
+  const MONTE = /montaña|desnivel|Cuestas|Subidas|bajada|sendero|trail/i;
+  const esMontana = (s) => !!s && (s.sp === "run" || s.sp === "brick") && !s.race &&
+    (MONTE.test(s.n || "") || (typeof activa === "function" && activa()?.dep === "trail" && !/llano|asfalto|pista|series$/i.test(s.n || "")));
+  window.esMontana = esMontana;
+  const objBase = objPaso;
+  objPaso = function (p, s) {
+    if (p.z >= 0 && esMontana(s) && deporteDe(p, s) === "run") {
+      const Z = ZONAS[p.z], [a, b] = fcZ(Z[2], Z[3]);
+      if (/andando/.test(p.t)) return `Pulso ${a}–${b} ppm · paso corto y constante, con bastones si los usas`;
+      if (/Subir/.test(p.t)) return `Pulso ${a}–${b} ppm · si se dispara, anda`;
+      if (/Bajar/.test(p.t)) return "Bajando suelto, pasos cortos, sin frenar en seco";
+      return `Por pulso ${a}–${b} ppm · en subida anda si hace falta`;
+    }
+    return objBase(p, s);
+  };
+  const zonaBase = zonaTxt;
+  zonaTxt = function (s) {
+    if (esMontana(s)) {
+      const z = /Z5/.test(s.z) ? 4 : /Z4/.test(s.z) ? 3 : /Z3/.test(s.z) ? 2 : /Z1(?!–)/.test(s.z) ? 0 : 1;
+      const Z = ZONAS[z], [a, b] = fcZ(Z[2], Z[3]);
+      return `Por pulso ${a}–${b} · esfuerzo ${RPE[z]} · sin mirar el ritmo`;
+    }
+    return zonaBase(s);
+  };
+
 
   // Ritmo medio previsto de un paso (s/km) para estimar distancia de carrera.
   const ritmoPaso = (p) => {
@@ -63,7 +90,7 @@
       const sp = deporteDe(p, s), z = p.z < 0 ? 0 : p.z;
       tss += (p.sec / 3600) * (p.z < 0 ? 0.4 : IFZ[z]) ** 2 * 100;
       if (p.m) metros += p.m;
-      else if (sp === "run" && p.z >= 0) km += p.sec / ritmoPaso(p);
+      else if (sp === "run" && p.z >= 0 && !esMontana(s)) km += p.sec / ritmoPaso(p);
       else if (sp === "bike" && p.z >= 0) km += (p.sec / 3600) * KMH[z];
     });
     return { L, km: km + metros / 1000, tss: Math.round(tss), sec, metros };
@@ -122,7 +149,7 @@
       ${para(s.n) ? `<div class="fbloque"><h3>Para qué sirve</h3><p>${esc(para(s.n))}</p>${DESC[s.n] || s.d ? `<p class="mut" style="margin-top:6px">${esc(DESC[s.n] || s.d)}</p>` : ""}</div>` : ""}
       <div class="fbloque"><h3>Cómo es la sesión</h3>${grafico(e.L)}<div class="legend" style="margin-top:8px">${zonasUsadas.map((z) => `<span><i style="background:${ZCOL[z]}"></i>${ZONAS[z][0]} ${ZN[z]}</span>`).join("")}</div></div>
       <div class="fbloque"><h3>Paso a paso</h3>${L0.map((p) => (p.rep ? `<div class="frep"><div class="frh">${p.rep} × repeticiones</div>${p.arr.map((q) => paso(q, s)).join("")}</div>` : paso(p, s))).join("")}</div>
-      ${zonasUsadas.length ? `<div class="fbloque"><h3>Tus zonas en esta sesión</h3><table><tr><th>Zona</th><th>Pulso</th><th class="n">${s.sp === "bike" ? "Vatios" : s.sp === "swim" ? "/100 m" : "Ritmo /km"}</th></tr>${zonasUsadas.map((z) => { const Z = ZONAS[z], [a, b] = fcZ(Z[2], Z[3]); return `<tr><td><b>${Z[0]}</b> ${ZN[z]}</td><td>${a}–${b}</td><td class="n">${esc(objPaso({ z, t: "" }, s).split(" · ")[0])}</td></tr>`; }).join("")}</table></div>` : ""}
+      ${zonasUsadas.length && s.sp !== "str" ? `<div class="fbloque"><h3>Tus zonas en esta sesión</h3><table><tr><th>Zona</th><th>Pulso</th><th class="n">${s.sp === "bike" ? "Vatios" : s.sp === "swim" ? "/100 m" : esMontana(s) ? "Esfuerzo" : "Ritmo /km"}</th></tr>${zonasUsadas.map((z) => { const Z = ZONAS[z], [a, b] = fcZ(Z[2], Z[3]); return `<tr><td><b>${Z[0]}</b> ${ZN[z]}</td><td>${a}–${b}</td><td class="n">${esMontana(s) ? RPE[z] : esc(objPaso({ z, t: "" }, s).split(" · ")[0])}</td></tr>`; }).join("")}</table></div>` : ""}
       ${bloqueMaterial({ ...s, min: e.sec / 60 })}
       <div class="fbloque"><h3>Comida y bebida</h3><p><b>Antes:</b> ${h >= 1.5 ? "comida con hidratos 2–3 h antes." : "algo ligero si tienes hambre."}</p>${(() => { const d = durante(e.sec / 60); return d.includes("fnut") ? `<p><b>Durante:</b> ${liq}</p>${d}` : `<p><b>Durante:</b> ${cho} ${liq}</p>${d}`; })()}<p><b>Después:</b> hidratos y 20–30 g de proteína en la primera hora.</p></div>`;
   }
