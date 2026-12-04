@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
 <title>Fondo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
@@ -12,9 +13,8 @@
    PICTURE: la sesión de hoy como tarjeta de color del deporte; anillo de recuperación; perfil de montaña relleno
    COLOUR and TYPE: blanco limpio, tinta casi negra, naranja #ff5a1f; violeta bici, azul agua; Barlow Condensed para cifras, DM Sans para texto
    LAYOUT: una columna de 520px, mucho aire, tarjetas sin relleno gris, subsecciones con selector; barra de 5 pestañas */
-:root{color-scheme:light dark;--bg:#ffffff;--sf:#ffffff;--soft:#f5f5f4;--line:#ebebea;--ink:#141518;--mut:#6b6e74;--acc:#ff5a1f;--acc-ink:#c8400f;--run:#ff5a1f;--bike:#6a4cff;--swim:#1a8cff;--str:#8a8f98;--ok:#178a4c;--warn:#a86400;--bad:#d23b16}
-@media (prefers-color-scheme: dark){:root{--bg:#0e0f11;--sf:#17191c;--soft:#1d2024;--line:#2a2d32;--ink:#f3f3f2;--mut:#9ea2a9;--acc-ink:#ff875c;--ok:#4cc584;--warn:#ffb547;--bad:#ff7b5c}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--sf:#ffffff;--soft:#f5f5f4;--line:#ebebea;--ink:#141518;--mut:#6b6e74;--acc:#ff5a1f;--acc-ink:#c8400f;--run:#ff5a1f;--bike:#6a4cff;--swim:#1a8cff;--str:#8a8f98;--ok:#178a4c;--warn:#a86400;--bad:#d23b16}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.num{font-family:"Barlow Condensed","DM Sans",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
@@ -310,7 +310,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-04c";
+window.VERSION_APP = "2026-12-04d";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -339,8 +339,8 @@ window.VERSION_APP = "2026-12-04c";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-04c"></script>
-<script type="module" src="datos-reales.js?v=2026-12-04c"></script>
+<script src="config.js?v=2026-12-04d"></script>
+<script type="module" src="datos-reales.js?v=2026-12-04d"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
