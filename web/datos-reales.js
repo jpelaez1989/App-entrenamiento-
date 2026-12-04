@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js"] : [])];
     const v = window.VERSION_APP || Date.now();
     const s0 = document.getElementById("app-principal").textContent;
     let linea = s0.split("\n").length;
@@ -127,7 +127,7 @@ function elegirModo(messages, opciones) {
   if (!perfil || perfil.entrevista !== "hecha") return "pro";
   const ultimo = [...messages].reverse().find((m) => m.role === "user" && typeof m.content === "string");
   const txt = (ultimo?.content || "").slice(-1500);
-  if (/COMPRUEBA ESTA CARRERA|EMPIEZA AHORA LA ENTREVISTA/.test(txt)) return "pro";
+  if (/COMPRUEBA ESTA CARRERA|REVISIÓN MENSUAL DE LA GUÍA|EMPIEZA AHORA LA ENTREVISTA/.test(txt)) return "pro";
   if (/\b(plan|planific|semana que viene|pr[oó]xima semana|cambi[ao]r? (el|la|mi)|lesi[oó]n|lesionad|me duele|dolor|rotura|carrera nueva|nueva carrera|inscrit|apuntado|objetivo|taper|puesta a punto)/i.test(txt)) return "pro";
   return "diario";
 }
