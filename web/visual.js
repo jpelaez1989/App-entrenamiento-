@@ -28,7 +28,7 @@
       const meta = desc ? (s.previo ? "" : "Día libre para asimilar") : [fmtMin(s.min), km ? dec(km) + " km" : "", s.z && s.z !== "—" ? s.z : ""].filter(Boolean).join(" · ");
       const estado = hecho || (s.mod ? '<span class="tag chg">Cambiado</span>' : s.motivo && !pas ? '<span class="tag">Ajustado</span>' : "");
       const reales = window.realesDia ? window.realesDia(d) : [];
-      const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${esc(window.datosAct(a))}</span>`; }).join("");
+      const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${esc(window.datosAct(a)).replace(/ h /g, "\u00a0h\u00a0").replace(/ (km|m)\b/g, "\u00a0$1")}</span>`; }).join("");
       return `<div class="row dia ${desc ? "libre" : ""} ${esHoy ? "hoy" : ""} ${pas ? "pasado" : ""}" style="--c:${SPC[s.sp] || "#b7bcc4"}">
         <div class="d">${DIAS[i]}<small>${d.getDate()}</small></div>
         <div class="cuerpo"><span class="tit"><span class="ico" aria-hidden="true">${SPI[s.sp] || "•"}</span>${esc(desc && !s.previo ? "Descanso" : s.n)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${s.dos ? `<span class="meta">+ ${esc(s.dos.n)} · ${fmtMin(s.dos.min)}</span>` : ""}${lineaReal}</div>
