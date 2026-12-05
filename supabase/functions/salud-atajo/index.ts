@@ -24,7 +24,26 @@ const fase = (t: string): Fase | null => {
   return null;
 };
 // Fechas del Atajo: ISO 8601 o "5 dic 2026, 7:04" (se intenta con Date).
-const fechaDe = (t: string) => { const d = new Date(t.trim().replace(" ", "T")); return isNaN(+d) ? (isNaN(+new Date(t)) ? null : new Date(t)) : d; };
+// También fechas en español tal como las escribe el iPhone: "5 dic 2026, 7:04", "5 de diciembre de 2026, 7:04:10", "5/12/26 7:04".
+const MES: Record<string, number> = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
+const offsetMadrid = (y: number, m: number, d: number, h: number, mi: number) => {
+  // Hora local de Madrid → Date (prueba con +1 y +2 y se queda con la que cuadra).
+  for (const off of [1, 2]) {
+    const dt = new Date(Date.UTC(y, m - 1, d, h - off, mi));
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }).format(dt);
+    if (Number(p) % 24 === h) return dt;
+  }
+  return new Date(Date.UTC(y, m - 1, d, h - 1, mi));
+};
+const fechaDe = (t0: string) => {
+  const t = t0.trim().replace(/\u202f|\u00a0/g, " ");
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) { const d = new Date(t.replace(" ", "T")); return isNaN(+d) ? null : d; }
+  let m = t.toLowerCase().match(/(\d{1,2})(?: de)? ([a-zé]{3})[a-zé.]*(?: de)? (\d{2,4}),? (?:a las )?(\d{1,2}):(\d{2})/);
+  if (m && MES[m[2]]) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return offsetMadrid(y, MES[m[2]], +m[1], +m[4], +m[5]); }
+  m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4}),? (\d{1,2}):(\d{2})/);
+  if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return offsetMadrid(y, +m[2], +m[1], +m[4], +m[5]); }
+  const d = new Date(t); return isNaN(+d) ? null : d;
+};
 
 // Suma de intervalos sin contar dos veces lo que se solapa.
 function union(iv: [number, number][]) {
@@ -71,8 +90,11 @@ Deno.serve(async (req) => {
     const usuario = tk.usuario as string;
 
     // Muestras: una por línea "Fase|inicio|fin" (también vale separado por ; o tabulador).
-    const texto = Array.isArray(cuerpo.sueno) ? cuerpo.sueno.join("\n") : String(cuerpo.sueno ?? "");
-    const muestras = texto.split(/\r?\n/).map((l) => l.split(/[|;\t]/).map((x) => x.trim())).filter((p) => p.length >= 3)
+    // Forma sencilla del atajo: tres listas (fases, inicios, fines) en el mismo orden, como texto con saltos de línea o como lista.
+    const lista = (x: unknown) => (Array.isArray(x) ? x.map(String) : String(x ?? "").split(/\r?\n/)).map((v) => v.trim()).filter(Boolean);
+    let texto = Array.isArray(cuerpo.sueno) ? cuerpo.sueno.join("\n") : String(cuerpo.sueno ?? "");
+    if (cuerpo.fases) { const F = lista(cuerpo.fases), A = lista(cuerpo.inicios), B = lista(cuerpo.fines); texto = F.map((f, i) => `${f}|${A[i] ?? ""}|${B[i] ?? ""}`).join("\n"); }
+    const muestras = texto.split(/\r?\n/).map((l) => l.split(/[|\t]/).map((x) => x.trim())).filter((p) => p.length >= 3)
       .map(([f, a, b]) => ({ f: fase(f), a: fechaDe(a), b: fechaDe(b) }))
       .filter((m) => m.f && m.a && m.b && +m.b! > +m.a! && +m.b! - +m.a! < 16 * 3600e3) as { f: Fase; a: Date; b: Date }[];
     if (!muestras.length) return json({ error: "No han llegado muestras de sueño. Revisa el paso 'Buscar muestras de salud' del atajo.", recibido: texto.slice(0, 200) }, 400);
