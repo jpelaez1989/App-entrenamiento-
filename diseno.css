@@ -352,3 +352,6 @@ svg.ico { display: inline-block; vertical-align: middle; flex: none; }
 #hechosHoy .hh-cmp b { display: block; font-size: 14.5px; margin: 2px 0; }
 #hechosHoy .hh-cmp span { color: var(--mut); font-size: 13px; }
 #hechosHoy .hh-n { font-size: 13.5px; color: var(--mut); margin: 8px 2px 0; }
+#semana .real { display: block !important; grid-template-columns: none !important; line-height: 1.4; white-space: normal; }
+#semana .real > * { display: inline !important; width: auto !important; vertical-align: middle; margin-right: 4px; }
+#semana .real svg.ico { display: inline-block !important; vertical-align: -2px; }
