@@ -2,8 +2,9 @@
 //
 // - GET                       → devuelve la clave pública VAPID (la crea la primera vez y la guarda en config_privada).
 // - POST {prueba:true}        → con el token del usuario: le manda un aviso de prueba a sus dispositivos.
-// - POST con x-aviso-token    → lo llama pg_cron cada 10 min por la mañana: mira en intervals.icu si ya ha llegado
-//                               la noche de cada atleta con avisos activados; si ha llegado, la guarda y le avisa.
+// - POST con x-aviso-token    → lo llama pg_cron cada 2 min (5:00–23:59 en Madrid):
+//     · por la mañana mira si ya ha llegado la noche; si ha llegado, la guarda y avisa con el parte;
+//     · durante el día avisa "¿Cómo ha ido?" en cuanto llega un entreno, y a las 21:00 cierra el día si no lo valoró.
 //
 // No necesita secretos nuevos: las claves VAPID y el token del cron viven en la tabla config_privada (sin acceso desde la app).
 // Usa los mismos secretos que sincronizar-intervals: INTERVALS_API_KEY (dueño) y CORREO_PERMITIDO.
@@ -22,8 +23,8 @@ const entero = (x: unknown) => (num(x) == null ? null : Math.round(x as number))
 
 // Fecha y hora en Madrid.
 const madrid = (d = new Date()) => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
-  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24 };
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, minuto: Number(p.minute) };
 };
 const menosUnDia = (f: string) => new Date(new Date(f + "T12:00:00Z").getTime() - 864e5).toISOString().slice(0, 10);
 
@@ -106,6 +107,67 @@ async function revisarManana() {
   return res;
 }
 
+// Después de entrenar: en cuanto la actividad llega a intervals.icu, "¿Cómo ha ido?" para valorarla.
+// Por la noche (21:00), si hubo entreno y aún no lo ha valorado, un último aviso para cerrar el día.
+const TIPOS: Record<string, string> = {
+  Run: "carrera", VirtualRun: "carrera en cinta", TrailRun: "salida de trail", Hike: "ruta de senderismo", Walk: "caminata",
+  Ride: "salida en bici", GravelRide: "salida de gravel", MountainBikeRide: "salida en BTT", VirtualRide: "sesión de rodillo", EBikeRide: "salida en bici",
+  Swim: "sesión de natación", OpenWaterSwim: "nado en aguas abiertas", WeightTraining: "sesión de fuerza", Workout: "entreno", Yoga: "sesión de movilidad",
+};
+const tipoTxt = (t: unknown) => TIPOS[String(t)] ?? "entreno";
+const datos = (a: Record<string, unknown>) => {
+  const p: string[] = [];
+  const km = num(a.distance) ? (a.distance as number) / 1000 : 0;
+  if (km > 0.1) p.push(km.toFixed(1).replace(".", ",") + " km");
+  const s = num(a.moving_time) ?? num(a.elapsed_time);
+  if (s) { const m = Math.round(s / 60); p.push(m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`); }
+  if (num(a.total_elevation_gain) && (a.total_elevation_gain as number) > 20) p.push(`+${Math.round(a.total_elevation_gain as number)} m`);
+  return p.join(" · ");
+};
+
+async function revisarEntrenos() {
+  const { fecha: hoy, hora, minuto } = madrid();
+  if (hora < 6) return { fuera_de_hora: true };
+  const noche = hora === 21 || (hora === 20 && minuto >= 58);
+  const { data: subs } = await supabase.from("push_suscripciones").select("usuario");
+  const usuarios = [...new Set((subs ?? []).map((s) => s.usuario))];
+  const res: Record<string, string> = {};
+  for (const usuario of usuarios) {
+    const clave = await claveIntervals(usuario);
+    if (!clave) { res[usuario] = "sin intervals"; continue; }
+    const r = await fetch(`${BASE}/activities?oldest=${hoy}&newest=${hoy}`, { headers: { Authorization: "Basic " + btoa(`API_KEY:${clave}`), Accept: "application/json" } });
+    if (!r.ok) { res[usuario] = "intervals " + r.status; continue; }
+    const acts: Record<string, unknown>[] = (await r.json()).filter((a: Record<string, unknown>) => a.id && (num(a.moving_time) ?? 0) > 300);
+    if (!acts.length) { res[usuario] = "sin entrenos hoy"; continue; }
+    const { data: env } = await supabase.from("avisos_enviados").select("tipo").eq("usuario", usuario).eq("fecha", hoy);
+    const ya = new Set((env ?? []).map((e) => e.tipo));
+    const { count: valorados } = await supabase.from("valoraciones").select("id", { count: "exact", head: true }).eq("usuario", usuario).eq("fecha", hoy);
+    const hechos: string[] = [];
+    // 1. Justo después: solo actividades que terminaron hace menos de 3 h (no avisa de golpe de todo lo antiguo).
+    for (const a of acts) {
+      const tipo = "act-" + a.id;
+      if (ya.has(tipo)) continue;
+      const fin = Date.parse(String(a.start_date)) + ((num(a.elapsed_time) ?? num(a.moving_time) ?? 0) as number) * 1000;
+      if (!(Date.now() - fin < 3 * 3600e3)) continue;
+      if (hora >= 23) continue;
+      const n = await enviar(usuario, { title: `¿Cómo ha ido tu ${tipoTxt(a.type)}?`, body: `${datos(a)}. Dime en 10 segundos tu esfuerzo y tus sensaciones y Noa ajusta tu plan.`, url: `./#valorar=${a.id}`, tag: tipo });
+      await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo });
+      ya.add(tipo);
+      hechos.push(n ? "avisado " + a.id : "sin dispositivos");
+    }
+    // 2. Cierre del día a las 21:00 si no ha valorado nada.
+    if (noche && !ya.has("noche") && !valorados) {
+      const resumen = acts.map((a) => `${tipoTxt(a.type)} (${datos(a)})`).join(" y ");
+      const ult = acts[acts.length - 1];
+      const n = await enviar(usuario, { title: "¿Cómo fue tu entrenamiento de hoy?", body: `Hoy: ${resumen}. Cuéntale a Noa cómo te has sentido para afinar el plan de mañana.`, url: `./#valorar=${ult.id}`, tag: "noche-" + hoy });
+      await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "noche" });
+      hechos.push(n ? "cierre del día" : "sin dispositivos");
+    }
+    res[usuario] = hechos.join(", ") || (valorados ? "ya valorado" : "nada nuevo");
+  }
+  return res;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -114,7 +176,7 @@ Deno.serve(async (req) => {
     const token = req.headers.get("x-aviso-token");
     if (token) {
       if (token !== (await config("token_cron"))) return json({ error: "token" }, 401);
-      return json(await revisarManana());
+      return json({ manana: await revisarManana(), entrenos: await revisarEntrenos() });
     }
     const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u, error } = await supabase.auth.getUser(jwt);
@@ -123,6 +185,17 @@ Deno.serve(async (req) => {
     if (cuerpo.prueba) {
       const n = await enviar(u.user.id, { title: "Noa", body: "¡Avisos activados! Cada mañana, en cuanto llegue tu noche del reloj, te aviso con tu entreno adaptado.", url: "./#hoy", tag: "prueba" });
       return json({ enviados: n });
+    }
+    // Valoración hecha en la app: se copia a intervals.icu (esfuerzo 1-10 y sensación 1-5).
+    if (cuerpo.valorar?.id) {
+      const v = cuerpo.valorar, clave = await claveIntervals(u.user.id);
+      if (!clave || !/^[\w-]+$/.test(String(v.id))) return json({ ok: false });
+      const datosV: Record<string, number> = {};
+      if (Number.isInteger(v.rpe) && v.rpe >= 1 && v.rpe <= 10) datosV.icu_rpe = v.rpe;
+      if (Number.isInteger(v.feel) && v.feel >= 1 && v.feel <= 5) datosV.feel = v.feel;
+      const r = await fetch(`https://intervals.icu/api/v1/activity/${v.id}`, { method: "PUT", headers: { Authorization: "Basic " + btoa(`API_KEY:${clave}`), "Content-Type": "application/json" }, body: JSON.stringify(datosV) });
+      if (!r.ok) console.log("valorar intervals", r.status, (await r.text()).slice(0, 200));
+      return json({ ok: r.ok });
     }
     return json({ ok: true });
   } catch (e) {
