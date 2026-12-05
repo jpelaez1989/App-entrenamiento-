@@ -82,6 +82,20 @@ function pantallaAcceso(supabase, mensaje = "") {
   document.body.appendChild(d);
 }
 
+// Datos finos de cada entreno para que Noa lo analice como un entrenador (todo viene del reloj vía intervals.icu).
+function detalle(a) {
+  const d = a.datos || {}, n = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  return {
+    tipo: d.type || null, inicio: d.start_date_local || null, total_s: n(d.elapsed_time), mov_s: n(d.moving_time),
+    fcMax: n(d.max_heartrate), fcZonas: Array.isArray(d.icu_hr_zones) ? d.icu_hr_zones : null, fcZonasS: Array.isArray(d.icu_hr_zone_times) ? d.icu_hr_zone_times : null,
+    lthr: n(d.lthr), vel: n(d.average_speed), velMax: n(d.max_speed), cad: n(d.average_cadence), zancada: n(d.average_stride),
+    bajada: n(d.total_elevation_loss), altMax: n(d.max_altitude), altMin: n(d.min_altitude), vVert: n(d.average_vertical_speed),
+    temp: n(d.average_temp), kcal: n(d.calories), trimp: n(d.trimp), intensidad: n(d.icu_intensity), carga: n(d.icu_training_load),
+    desacople: n(d.decoupling), ef: n(d.icu_efficiency_factor), w: n(d.icu_average_watts), np: n(d.icu_weighted_avg_watts), ftp: n(d.icu_ftp),
+    vi: n(d.icu_variability_index), polarizacion: n(d.polarization_index), sensacion: n(d.feel), rpe: n(d.icu_rpe), vueltas: n(d.icu_lap_count), dispositivo: d.device_name || null,
+  };
+}
+
 function zonas(a) {
   const t = a?.datos?.icu_hr_zone_times;
   if (Array.isArray(t) && t.length) {
@@ -312,6 +326,7 @@ async function cargar() {
           z: zonas(a),
           nombre: a.nombre,
           fc: a.datos?.average_heartrate ? Math.round(a.datos.average_heartrate) : null,
+          det: detalle(a),
         };
       });
 
