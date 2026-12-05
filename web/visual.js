@@ -279,3 +279,59 @@ ${ctxN()}`;
 
 // Primer pintado con todas las mejoras ya cargadas.
 try { renderAll(); } catch (_) {}
+
+// ---------- Análisis profundo después de cada entreno ----------
+{
+  const r1 = (x, d = 1) => (x == null ? null : Math.round(x * 10 ** d) / 10 ** d);
+  const ritmo = (v) => { if (!v) return null; const s = 1000 / v, m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, "0")} /km`; };
+  const hm = (s) => (s == null ? "?" : fmtMin(s / 60));
+  window.analisisEntreno = function (a) {
+    const d = a.det || {}, L = [];
+    const TIPOS = { Hike: "Senderismo", Walk: "Caminata", TrailRun: "Trail", Run: "Carrera", Ride: "Bici", GravelRide: "Gravel", MountainBikeRide: "BTT", VirtualRide: "Rodillo", Swim: "Natación", OpenWaterSwim: "Aguas abiertas", WeightTraining: "Fuerza" };
+    L.push(`Deporte: ${TIPOS[d.tipo] || SPORTN[a.sp] || a.sp}${a.nombre ? `, "${a.nombre}"` : ""}${d.inicio ? `, empezó ${String(d.inicio).slice(11, 16)}` : ""}${d.dispositivo ? `, reloj ${d.dispositivo}` : ""}.`);
+    L.push(`Tiempo en movimiento ${hm(d.mov_s ?? a.min * 60)}${d.total_s ? ` (total ${hm(d.total_s)})` : ""}; distancia ${r1(a.km, 2)} km; desnivel +${a.up} m${d.bajada != null ? ` / −${Math.round(d.bajada)} m` : ""}${d.altMax != null ? `; altitud ${Math.round(d.altMin)}–${Math.round(d.altMax)} m` : ""}.`);
+    if (d.vel) L.push(`Velocidad media ${r1(d.vel * 3.6)} km/h (${ritmo(d.vel)})${d.velMax ? `, máxima ${r1(d.velMax * 3.6)} km/h` : ""}${d.vVert ? `; velocidad vertical media ${Math.round(d.vVert * 3600)} m/h` : ""}.`);
+    L.push(`Pulso medio ${a.fc ?? "?"} ppm, máximo ${d.fcMax ?? "?"} ppm${d.lthr ? `; su pulso de umbral (LTHR) es ${d.lthr}` : ""}.`);
+    if (d.fcZonas && d.fcZonasS) {
+      const lim = [0, ...d.fcZonas], tot = d.fcZonasS.reduce((x, y) => x + (y || 0), 0) || 1;
+      L.push("Tiempo por zonas de pulso (de intervals.icu, sobre el tiempo total): " + d.fcZonasS.map((t, i) => `Z${i + 1} (${lim[i]}–${lim[i + 1] ?? "máx"} ppm) ${hm(t)} = ${Math.round((t / tot) * 100)} %`).join("; ") + ".");
+    }
+    if (d.cad) L.push(`Cadencia media ${Math.round(a.sp === "run" ? d.cad * 2 : d.cad)} ${a.sp === "bike" ? "rpm" : "pasos/min"}${d.zancada ? `, zancada media ${r1(d.zancada, 2)} m` : ""}.`);
+    if (d.w) L.push(`Potencia media ${Math.round(d.w)} W, normalizada ${d.np ? Math.round(d.np) : "?"} W${d.ftp ? `, FTP ${d.ftp} W` : ""}${d.vi ? `, índice de variabilidad ${r1(d.vi, 2)}` : ""}.`);
+    L.push(`Carga ${d.carga ?? Math.round(a.tss)} (TSS de intervals)${d.trimp ? `, TRIMP ${Math.round(d.trimp)}` : ""}${d.intensidad ? `, intensidad ${Math.round(d.intensidad)} %` : ""}${d.desacople != null ? `, desacoplamiento pulso/ritmo ${r1(d.desacople)} %` : ""}${d.ef ? `, factor de eficiencia ${r1(d.ef, 2)}` : ""}${d.kcal ? `, ${Math.round(d.kcal)} kcal` : ""}${d.temp != null ? `, temperatura media ${Math.round(d.temp)} °C` : ""}.`);
+    // Lo planificado ese día.
+    try {
+      const i = Math.round((a.f - lunes) / 864e5), s = i >= 0 && i < 7 ? planSemana().out[i] : null;
+      if (s) L.push(`Planificado para ese día: ${s.sp === "rest" ? "descanso" : `${s.n}, ${fmtMin(s.min)}, ${s.z || ""}`}${s.motivo ? ` (motivo: ${s.motivo})` : ""}.`);
+    } catch (_) {}
+    // Sesiones parecidas de los últimos 60 días.
+    const par = allActs().filter((x) => x !== a && x.sp === a.sp && x.f >= addD(hoy, -60) && x.f < a.f && x.min > 0.5 * a.min && x.min < 2 * a.min).slice(-6);
+    if (par.length) L.push(`Sesiones parecidas recientes: ` + par.map((x) => `${x.f.getDate()}/${x.f.getMonth() + 1} ${fmtMin(x.min)}, ${r1(x.km)} km, +${x.up} m, FC ${x.fc ?? "?"}${x.det?.vel ? `, ${ritmo(x.det.vel)}` : ""}${x.det?.desacople != null ? `, desacople ${r1(x.det.desacople)} %` : ""}`).join(" | ") + ".");
+    // Contexto del día.
+    try {
+      const c = carga(), Lc = c.ctl.length - 1, R = window.recuperacionReal?.(), N = window.NOCHES?.at(-1);
+      L.push(`Forma ${Math.round(c.ctl[Lc])}, fatiga ${Math.round(c.atl[Lc])}, frescura ${Math.round(c.tsb[Lc])} (ya incluye este entreno).${R ? ` Recuperación de esta mañana ${R.total} %.` : ""}${N ? ` Última noche registrada (${N.fecha}): ${fmtMin(N.sueno * 60)} de sueño${N.vfc ? `, VFC ${N.vfc}` : ""}${N.fcr ? `, pulso en reposo ${N.fcr}` : ""}.` : ""}`);
+    } catch (_) {}
+    return `ANÁLISIS DESPUÉS DEL ENTRENO (datos reales de su reloj vía intervals.icu):
+${L.join("\n")}
+
+Escribe tú primero un ANÁLISIS DE ENTRENADOR PROFESIONAL, profundo y con números (para este mensaje ignora el límite de 110 palabras y el ajuste de respuestas breves: hasta unas 350 palabras, y aquí sí puedes usar negritas y listas). Usa títulos cortos en negrita y listas cortas, en este orden:
+1. Resumen en una frase: qué ha sido y qué estímulo ha tenido.
+2. Ejecución frente a lo planificado: qué coincide y qué no, y si el cambio tiene sentido.
+3. Intensidad: reparto por zonas con sus rangos de pulso y qué significa (aeróbico, umbral…).
+4. Eficiencia y técnica: pulso frente a ritmo o potencia, desacoplamiento, cadencia y zancada, velocidad de ascenso; compáralo con sus sesiones parecidas y di si mejora o empeora.
+5. Carga: cuánto suma y cómo deja su forma, fatiga y frescura; encaje en la semana y en su próxima carrera.
+6. Recuperación: qué comer en la próxima hora con gramos según su peso, hidratación, sueño, y qué toca mañana (si propones un cambio, dilo con el motivo).
+Termina con 2 preguntas concretas: esfuerzo percibido de 1 a 10 y sensaciones o molestias. Usa solo los datos de arriba; si falta uno, dilo en vez de inventarlo.`;
+  };
+}
+
+// Una vez: rehacer el análisis del último entreno con el formato nuevo, más profundo.
+{
+  const E = store.get("chequeos", {});
+  if (!E.postV2 && P.entrevista === "hecha") {
+    E.postV2 = 1; delete E.post; store.set("chequeos", E);
+    setTimeout(() => { const F = store.get("chequeos", {}); if (F.manana === iso(hoy) && typeof chequeoEntrenador === "function") chequeoEntrenador(); }, 6000);
+  }
+}
+if (window._app) window._app.acts = () => allActs();
