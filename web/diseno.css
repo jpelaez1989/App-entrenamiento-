@@ -280,3 +280,9 @@ html:has(#v-chat.on), html:has(#v-chat.on) body { overflow: hidden; overscroll-b
 #noaHoja select { width: 100%; }
 #noaHoja .nh-sw { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 15px; }
 #noaHoja .nh-sw input { width: 22px; height: 22px; }
+#parteManana .parte { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin: 12px 0; color: inherit; text-decoration: none; }
+#parteManana .parte.espera { background: transparent; border-style: dashed; }
+#parteManana .pi { font-size: 26px; line-height: 1; }
+#parteManana b { display: block; }
+#parteManana small { display: block; color: var(--mut); font-size: 13.5px; margin-top: 2px; }
+#parteManana em { display: block; font-style: normal; font-weight: 700; color: var(--acc, #ff5a1f); margin-top: 6px; font-size: 14px; }

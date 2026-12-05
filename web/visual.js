@@ -236,3 +236,45 @@ ${ctxN()}`;
     } catch (_) {}
   };
 }
+
+// ---------- Parte de la mañana: tarjeta en Hoy y espera activa a que llegue la noche ----------
+{
+  const tarjeta = document.createElement("div");
+  tarjeta.id = "parteManana";
+  document.getElementById("proxCarrera")?.after(tarjeta) ?? document.getElementById("hoyHero")?.before(tarjeta);
+  function pintaParte() {
+    if (!tarjeta.isConnected) return;
+    const E = store.get("chequeos", {}), k = iso(hoy);
+    const SI = window.SALUD_INFO;
+    if (window.sinPlan?.()) { tarjeta.innerHTML = ""; return; }
+    if (E.manana === k) {
+      const m = [...CHAT].reverse().find((x) => x.role === "assistant");
+      const txt = m ? String(m.content).replace(/[*#]/g, "").replace(/\s+/g, " ").slice(0, 170) : "";
+      tarjeta.innerHTML = txt ? `<a class="parte" href="#chat"><span class="pi">☀️</span><span><b>Parte de la mañana de Noa</b><small>${esc(txt)}…</small><em>Responder a Noa ›</em></span></a>` : "";
+    } else if (SI && !SI.hoy && new Date().getHours() < 12) {
+      tarjeta.innerHTML = `<div class="parte espera"><span class="pi">⌚</span><span><b>Esperando los datos de esta noche</b><small>En cuanto lleguen de tu reloj, Noa te deja aquí el entreno de hoy adaptado a cómo has dormido.</small></span></div>`;
+    } else tarjeta.innerHTML = "";
+  }
+  const rhP = renderHoy;
+  renderHoy = function () { rhP(); try { pintaParte(); } catch (_) {} };
+
+  // Con la app abierta por la mañana, se mira cada 15 minutos si ya ha llegado la noche.
+  const SB = window.SUPABASE;
+  if (SB && window.SALUD_INFO && !window.SALUD_INFO.hoy) {
+    const mirar = async () => {
+      if (document.hidden || new Date().getHours() >= 13) return;
+      try {
+        await SB.functions.invoke("sincronizar-intervals", { body: { dias: 3 } });
+        const d = new Date(), f = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        const { data } = await SB.from("bienestar").select("fecha").eq("fecha", f).not("sueno_s", "is", null).maybeSingle();
+        const escribiendo = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+        if (data && !escribiendo) location.reload();
+      } catch (_) {}
+    };
+    setInterval(mirar, 15 * 60e3);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - (window._ultMirada || 0) > 10 * 60e3) { window._ultMirada = Date.now(); mirar(); } });
+  }
+}
+
+// Primer pintado con todas las mejoras ya cargadas.
+try { renderAll(); } catch (_) {}

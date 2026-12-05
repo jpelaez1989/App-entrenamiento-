@@ -43,6 +43,9 @@ async function arrancar() {
   document.body.appendChild(n);
 }
 
+// Botón "Actualizar ahora": fuerza la sincronización con intervals.icu y recarga.
+window.sincronizarAhora = () => { sessionStorage.setItem("fondo.forzarSync", "1"); location.reload(); };
+
 function aviso(html) {
   const d = document.createElement("div");
   d.id = "avisoDatos";
@@ -88,7 +91,7 @@ function zonas(a) {
 
 /** Serie de 60 días (de más antiguo a hoy), rellenando huecos con el último valor conocido. */
 function serie60(filas, campo, transformar = (x) => x) {
-  const porFecha = new Map(filas.filter((f) => f[campo] != null).map((f) => [f.fecha, transformar(Number(f[campo]))]));
+  const porFecha = new Map(filas.filter((f) => f[campo] != null).map((f) => [f.fecha, transformar(Number(f[campo]))]).filter(([, v]) => v != null && !Number.isNaN(v)));
   if (porFecha.size < 7) return null;
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -262,7 +265,15 @@ async function cargar() {
     // 1. Sincronizar con intervals.icu si hace rato que no se hace
     const { data: perfil } = await supabase.from("perfiles").select("intervals_ultima_sincronizacion").maybeSingle();
     const ultima = perfil?.intervals_ultima_sincronizacion ? new Date(perfil.intervals_ultima_sincronizacion) : null;
-    if (!ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3) {
+    // Por la mañana, mientras no llegue la noche de hoy, se vuelve a mirar cada 15 minutos.
+    let faltaNoche = false;
+    try {
+      const { data: nocheHoy } = await supabase.from("bienestar").select("fecha").eq("fecha", isoLocal(new Date())).not("sueno_s", "is", null).maybeSingle();
+      faltaNoche = !nocheHoy;
+    } catch (_) {}
+    const forzar = sessionStorage.getItem("fondo.forzarSync") === "1";
+    sessionStorage.removeItem("fondo.forzarSync");
+    if (forzar || !ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3 || (faltaNoche && Date.now() - ultima.getTime() > 15 * 60e3)) {
       const { data: r, error } = await supabase.functions.invoke("sincronizar-intervals", { body: { dias: ultima ? 10 : 365 } });
       if (error) avisos.push("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
       if (!error && Array.isArray(r?.material) && r.material.length) window.RELOJ = { ...(window.RELOJ || {}), material: r.material };
@@ -302,13 +313,16 @@ async function cargar() {
     window.FCMAX_OBS = maxVistos.length ? Math.max(...maxVistos) : null;
 
     const w = {
-      s: serie60(bien, "sueno_s", (x) => x / 3600),
+      s: serie60(bien, "sueno_s", (x) => (x > 0 && x <= 14 * 3600 ? x / 3600 : null)), // más de 14 h es un error del reloj
       h: serie60(bien, "vfc_rmssd"),
       r: serie60(bien, "fc_reposo"),
     };
     const faltan = [!w.s && "sueño", !w.h && "VFC", !w.r && "pulso en reposo"].filter(Boolean);
     // Sin al menos 7 noches reales, la app no enseña datos de salud (nada simulado).
     window.SIN_SALUD = faltan;
+    const conSueno = bien.filter((f) => f.sueno_s > 0 || f.vfc_rmssd != null);
+    const ultimaReal = conSueno.at(-1)?.fecha || null;
+    window.SALUD_INFO = { ultima: ultimaReal, hoy: ultimaReal === isoLocal(new Date()), sincronizado: new Date() };
 
     const NOMBRES = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza" };
     const recientes = ACTS.slice(-5).map((a) => ({ t: new Date(a.f + "T12:00").getTime(), txt: `${NOMBRES[a.sp]} ${Math.round(a.min)} min · ${a.km.toFixed(1).replace(".", ",")} km` }));

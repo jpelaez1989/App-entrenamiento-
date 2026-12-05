@@ -46,7 +46,8 @@
     const falta = window.SUPABASE && window.SIN_SALUD && window.SIN_SALUD.length;
     if (semaforoCard) semaforoCard.style.display = falta ? "none" : "";
     if (falta) {
-      salud.innerHTML = `<div class="card" style="text-align:center;padding:22px 18px"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de salud</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")}. Conecta tu reloj a intervals.icu y activa la importación de sueño y bienestar. Mientras tanto no te enseño nada inventado.</p></div>`;
+      salud.innerHTML = `<div class="card" style="text-align:center;padding:22px 18px"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de salud</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")}. Conecta tu reloj a intervals.icu y activa la importación de sueño y bienestar. Mientras tanto no te enseño nada inventado.</p><button class="link" id="syncAhora" style="margin-top:8px">Actualizar ahora</button></div>`;
+      salud.querySelector("#syncAhora")?.addEventListener("click", (e) => { e.target.textContent = "Actualizando…"; window.sincronizarAhora?.(); });
       return;
     }
     try {
@@ -55,7 +56,10 @@
       const fh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}`; };
       const pSueno = Math.min(1, n.sueno / 8);
       const colRec = r >= 67 ? "#2ea865" : r >= 34 ? "#f2a900" : "#e0401c";
-      salud.innerHTML = `
+      const SI = window.SALUD_INFO;
+      const fNoche = SI && SI.ultima ? (() => { const d = parseIso(SI.ultima); return DIASL[dow(d)] + " " + d.getDate(); })() : "";
+      const cab = SI ? (SI.hoy ? `<p class="sm mut saludFecha">Datos de la noche de hoy · ${fNoche}</p>` : `<div class="alert calm saludFecha" style="margin-bottom:10px"><p class="sm"><b>La noche de hoy aún no ha llegado.</b> Lo último que tengo es la del ${esc(fNoche)}. Sincroniza el reloj con la app de Suunto; intervals.icu lo recibe y yo lo miro cada 15 minutos.</p><button class="link" id="syncAhora">Actualizar ahora</button></div>`) : "";
+      salud.innerHTML = cab + `
         <div class="lista"><div class="anillos">${anillo(pSueno, "#3b82f6", Math.round(pSueno * 100) + "%", "Sueño (de 8 h)")}<span class="sep"></span>${anillo(r / 100, colRec, r + "%", "Recuperación")}</div></div>
         <div class="lista" style="margin-top:12px">
           ${fila("🌙", "Horas dormidas", fh(n.sueno), "", tend(n.sueno, sMedia, true, 0.25), `media 7 días ${fh(sMedia)}`)}
@@ -64,6 +68,7 @@
           ${fila("📈", "Forma", Math.round(c.ctl[L]), "", tend(c.ctl[L], c.ctl[Math.max(0, L - 7)], true, 1), "carga de las últimas 6 semanas")}
           ${fila("🔋", "Fatiga", Math.round(c.atl[L]), "", tend(c.atl[L], c.ctl[L], false, 3), "carga de los últimos 7 días")}
         </div>`;
+      salud.querySelector("#syncAhora")?.addEventListener("click", (e) => { e.target.textContent = "Actualizando…"; window.sincronizarAhora?.(); });
     } catch (e) {
       salud.innerHTML = "";
     }
