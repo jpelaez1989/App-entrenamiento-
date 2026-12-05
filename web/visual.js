@@ -27,9 +27,11 @@
       const hecho = (typeof hechoDia === "function" ? hechoDia(i, s) : "") || "";
       const meta = desc ? (s.previo ? "" : "Día libre para asimilar") : [fmtMin(s.min), km ? dec(km) + " km" : "", s.z && s.z !== "—" ? s.z : ""].filter(Boolean).join(" · ");
       const estado = hecho || (s.mod ? '<span class="tag chg">Cambiado</span>' : s.motivo && !pas ? '<span class="tag">Ajustado</span>' : "");
+      const reales = window.realesDia ? window.realesDia(d) : [];
+      const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${esc(window.datosAct(a))}</span>`; }).join("");
       return `<div class="row dia ${desc ? "libre" : ""} ${esHoy ? "hoy" : ""} ${pas ? "pasado" : ""}" style="--c:${SPC[s.sp] || "#b7bcc4"}">
         <div class="d">${DIAS[i]}<small>${d.getDate()}</small></div>
-        <div class="cuerpo"><span class="tit"><span class="ico" aria-hidden="true">${SPI[s.sp] || "•"}</span>${esc(desc && !s.previo ? "Descanso" : s.n)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${s.dos ? `<span class="meta">+ ${esc(s.dos.n)} · ${fmtMin(s.dos.min)}</span>` : ""}</div>
+        <div class="cuerpo"><span class="tit"><span class="ico" aria-hidden="true">${SPI[s.sp] || "•"}</span>${esc(desc && !s.previo ? "Descanso" : s.n)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${s.dos ? `<span class="meta">+ ${esc(s.dos.n)} · ${fmtMin(s.dos.min)}</span>` : ""}${lineaReal}</div>
         <div class="n">${estado}</div></div>`;
     }).join("");
     const orden = ["run", "brick", "bike", "swim", "str"].filter((k) => porSp[k]);
@@ -67,6 +69,8 @@
 // ---------- Datos: tarjetas, lista de entrenos y seguridad legible ----------
 {
   const SPI = new Proxy({}, { get: (_, k) => (window.ICO_SP[k] ? ICO(window.ICO_SP[k], { t: 22 }) : undefined) });
+  // Nombres genéricos que pone el reloj en inglés y mayúsculas.
+  const NOMBRE_GEN = { HIKING: "Senderismo", RUNNING: "Carrera", "TRAIL RUNNING": "Trail", CYCLING: "Bici", "ROAD CYCLING": "Bici de carretera", "MOUNTAIN BIKING": "BTT", "POOL SWIMMING": "Natación en piscina", "OPEN WATER SWIMMING": "Aguas abiertas", WALKING: "Caminata", "INDOOR CYCLING": "Rodillo", GYM: "Fuerza" };
   const dEnt = document.getElementById("d-entrenos");
   const lista = document.createElement("div");
   lista.id = "actLista";
@@ -84,7 +88,7 @@
         html += `<div class="actSem"><b>${+ini === +lunes ? "Esta semana" : "Semana del " + ini.getDate() + " " + MESES[ini.getMonth()]}</b><span>${fmtMin(S.reduce((s, x) => s + x.min, 0))} · ${S.length} ${S.length === 1 ? "entreno" : "entrenos"}</span></div>`;
       }
       const datos = [fmtMin(a.min), a.km > 0.1 ? dec(a.km) + " km" : "", a.up > 0 ? "+" + Math.round(a.up) + " m" : "", a.fc ? a.fc + " ppm" : ""].filter(Boolean);
-      html += `<div class="act" style="--c:${SPC[a.sp] || "#b7bcc4"}"><span class="ai">${SPI[a.sp] || "•"}</span><span class="ac"><b>${esc(a.nombre || SPORTN[a.sp] || "Entreno")}</b><small>${DIASL[dow(a.f)]} ${a.f.getDate()} ${MESES[a.f.getMonth()]}${a.src ? " · " + esc(a.src) : ""}</small><span class="ad">${datos.map((x) => `<span>${esc(x)}</span>`).join("")}</span></span></div>`;
+      html += `<div class="act" style="--c:${SPC[a.sp] || "#b7bcc4"}"><span class="ai">${a.dep === "senderismo" ? ICO("senderismo", { t: 22 }) : SPI[a.sp] || "•"}</span><span class="ac"><b>${esc(NOMBRE_GEN[String(a.nombre || "").trim().toUpperCase()] || a.nombre || (a.dep === "senderismo" ? "Senderismo" : SPORTN[a.sp]) || "Entreno")}</b><small>${DIASL[dow(a.f)]} ${a.f.getDate()} ${MESES[a.f.getMonth()]}${a.src ? " · " + esc(a.src) : ""}</small><span class="ad">${datos.map((x) => `<span>${esc(x)}</span>`).join("")}</span></span></div>`;
     });
     lista.innerHTML = html;
   }
@@ -337,3 +341,79 @@ Termina con 2 preguntas concretas: esfuerzo percibido de 1 a 10 y sensaciones o 
   }
 }
 if (window._app) window._app.acts = () => allActs();
+
+// ---------- Actividades reales: reconocer qué hiciste de verdad y ponerlo al lado de lo previsto ----------
+{
+  const TIPO = {
+    Run: ["Carrera", "carrera", "run"], VirtualRun: ["Carrera en cinta", "carrera", "run"], TrailRun: ["Trail", "carrera", "run"],
+    Hike: ["Senderismo", "senderismo", "hike"], Walk: ["Caminata", "senderismo", "hike"],
+    Ride: ["Bici de carretera", "bici", "bike"], GravelRide: ["Gravel", "bici", "bike"], MountainBikeRide: ["BTT", "bici", "bike"], VirtualRide: ["Rodillo", "bici", "bike"], EBikeRide: ["Bici eléctrica", "bici", "bike"],
+    Swim: ["Natación en piscina", "natacion", "swim"], OpenWaterSwim: ["Aguas abiertas", "natacion", "swim"],
+    WeightTraining: ["Fuerza", "fuerza", "str"], Workout: ["Entreno", "fuerza", "str"], Yoga: ["Yoga / movilidad", "fuerza", "str"],
+    NordicSki: ["Esquí de fondo", "carrera", "otro"], BackcountrySki: ["Esquí de montaña", "senderismo", "otro"], Rowing: ["Remo", "combinado", "otro"],
+  };
+  window.tipoAct = (a) => {
+    const t = TIPO[a.det?.tipo];
+    if (t) return { n: t[0], ic: t[1], g: t[2] };
+    if (a.dep === "senderismo") return { n: "Senderismo", ic: "senderismo", g: "hike" };
+    if (a.dep === "trail") return { n: "Trail", ic: "carrera", g: "run" };
+    return { n: SPORTN[a.sp] || "Actividad", ic: window.ICO_SP[a.sp] || "forma", g: a.sp };
+  };
+  window.datosAct = (a) => [fmtMin(a.min), a.km > 0.1 ? dec(a.km) + " km" : "", a.up > 20 ? "+" + Math.round(a.up) + " m" : ""].filter(Boolean).join(" · ");
+  window.realesDia = (d) => (typeof allActs === "function" ? allActs() : []).filter((x) => +x.f === +d);
+
+  // Compara lo previsto con lo hecho: mismo deporte y duración parecida = hecho; si no, dice qué cambió.
+  const compara = (s, del) => {
+    if (!del.length) return null;
+    const plan = s.sp === "brick" ? ["run", "bike"] : [s.sp];
+    const mismos = del.filter((a) => plan.includes(window.tipoAct(a).g));
+    if (!mismos.length) return { tag: `<span class="tag chg">Cambiado</span>`, txt: `Hiciste ${del.map((a) => window.tipoAct(a).n.toLowerCase()).join(" y ")} en lugar de lo previsto` };
+    const min = mismos.reduce((t, a) => t + a.min, 0), obj = (s.min || 0) + (s.dos?.min || 0);
+    if (obj && min < obj * 0.7) return { tag: `<span class="tag">Más corto</span>`, txt: `${fmtMin(min)} de ${fmtMin(obj)} previstos` };
+    if (obj && min > obj * 1.3) return { tag: `<span class="tag">Más largo</span>`, txt: `${fmtMin(min)} frente a ${fmtMin(obj)} previstos` };
+    return { tag: `<span class="tag ok">Hecho</span>`, txt: "Como estaba previsto" };
+  };
+  window.comparaDia = compara;
+  hechoDia = function (i, s) {
+    const d = addD(lunes, i);
+    if (d > hoy || (s.sp === "rest" && !window.realesDia(d).length) || s.previo) return "";
+    const del = window.realesDia(d);
+    if (s.sp === "rest") return del.length ? `<span class="tag chg">Activo en descanso</span>` : "";
+    const c = compara(s, del);
+    return c ? c.tag : "";
+  };
+
+  // Hoy: "Entrenamientos completados" con lo previsto al lado.
+  const caja = document.createElement("div");
+  caja.id = "hechosHoy";
+  function pintaHechos() {
+    const ancla = document.getElementById("hoyHero");
+    if (!ancla) return;
+    if (!caja.isConnected) ancla.after(caja);
+    const del = window.realesDia(hoy);
+    if (!del.length) { caja.innerHTML = ""; return; }
+    let s = null;
+    try { s = planSemana().out[dow(hoy)]; } catch (_) {}
+    const c = s && s.sp !== "rest" ? compara(s, del) : null;
+    caja.innerHTML = `<h2 class="hh-t">Entrenamientos completados</h2>
+      ${del.map((a) => { const t = window.tipoAct(a); return `<div class="hh-act">${ICOB(t.ic)}<span><b>${esc(t.n)}</b><small>${esc(window.datosAct(a))}${a.fc ? " · " + a.fc + " ppm" : ""}${a.det?.inicio ? " · " + String(a.det.inicio).slice(11, 16) : ""}</small></span></div>`; }).join("")}
+      ${s && s.sp !== "rest" && !s.previo ? `<div class="hh-cmp"><div><small>Previsto</small><b>${esc(s.n)}</b><span>${esc(fmtMin(s.min))}</span></div><div><small>Hecho</small><b>${esc(del.map((a) => window.tipoAct(a).n).join(" + "))}</b><span>${esc(fmtMin(del.reduce((t, a) => t + a.min, 0)))}</span></div></div>${c ? `<p class="hh-n">${c.tag} ${esc(c.txt)}. Noa lo tiene en cuenta para ajustar lo que viene.</p>` : ""}` : s && s.sp === "rest" ? `<p class="hh-n"><span class="tag chg">Activo en descanso</span> Hoy tocaba descanso. Noa lo tiene en cuenta para ajustar lo que viene.</p>` : ""}`;
+  }
+  const rhH = renderHoy;
+  renderHoy = function () { rhH(); try { pintaHechos(); } catch (e) { window.anotaFallo?.("hechos-hoy", e); } };
+
+  // Noa sabe qué hiciste de verdad hoy y si cambia respecto a lo previsto.
+  const ctxH = contexto;
+  contexto = function () {
+    let extra = "";
+    try {
+      const del = window.realesDia(hoy);
+      if (del.length) {
+        const s = planSemana().out[dow(hoy)], c = s ? compara(s, del) : null;
+        extra = `\n\nACTIVIDAD REAL DE HOY (reconocida por el tipo que manda el reloj): ${del.map((a) => `${window.tipoAct(a).n} ${window.datosAct(a)}`).join("; ")}. Previsto: ${s ? s.n + " " + fmtMin(s.min) : "nada"}. ${c ? c.txt.replace(/<[^>]+>/g, "") + "." : ""} Si no coincide con lo previsto, reajusta los próximos días teniendo en cuenta lo que hizo de verdad (carga, impacto y fatiga), no lo que tocaba.`;
+      }
+    } catch (_) {}
+    return ctxH() + extra;
+  };
+  renderAll?.();
+}

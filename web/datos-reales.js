@@ -318,6 +318,7 @@ async function cargar() {
         return {
           f: a.fecha,
           sp: DEP[a.deporte],
+          dep: a.deporte,
           min,
           tss: a.carga ?? (min / 60) * 0.72 * 0.72 * 100,
           km: (a.distancia_m || 0) / 1000,

@@ -31,13 +31,14 @@
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
     sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
     plan: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',
+    senderismo: '<circle cx="12" cy="4.5" r="1.8"/><path d="M9 21l2-6 2.5 2.5V21"/><path d="M11 15l1-6.5-3 1.5-1 3"/><path d="M12 8.5l2.5 3 2 .5"/><path d="M17.5 10.5L19 21"/>',
     meta: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
   };
   const COLOR = {
     carrera: "var(--run, #ff5a1f)", bici: "var(--bike, #7c5cff)", natacion: "var(--swim, #1e88e5)", fuerza: "#6b7280", combinado: "#ff8a3d", descanso: "#9aa0aa",
     luna: "#5b6cf0", corazon: "#e0401c", vfc: "#8b5cf6", forma: "#1e88e5", fatiga: "#f2a900", reloj: "#6b7280", zapatilla: "var(--run, #ff5a1f)", mochila: "#6b7280",
     gel: "#ff8a3d", barrita: "#b7791f", bebida: "#1e88e5", sales: "#6b7280", comida: "#2ea865", hora: "#1e88e5", cama: "#5b6cf0", estrella: "#f2a900",
-    dormido: "#8b5cf6", oxigeno: "#e0401c", sol: "#f2a900", plan: "#6b7280", meta: "#2ea865",
+    dormido: "#8b5cf6", oxigeno: "#e0401c", sol: "#f2a900", senderismo: "#2ea865", plan: "#6b7280", meta: "#2ea865",
   };
   window.ICO = (n, o = {}) => {
     const c = o.color || COLOR[n] || "currentColor";

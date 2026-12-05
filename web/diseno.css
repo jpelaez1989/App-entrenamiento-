@@ -339,3 +339,16 @@ svg.ico { display: inline-block; vertical-align: middle; flex: none; }
 .avisos-card .av-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .avisos-card .av-cab b { flex: 1; font-size: 16px; }
 .avisos-card .av-x { background: none !important; border: 0; color: var(--mut) !important; font-size: 16px; min-height: 0; padding: 4px 8px; cursor: pointer; }
+#semana .real { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 13px; color: var(--mut); }
+#semana .real b { color: var(--ink); font-weight: 600; }
+#hechosHoy .hh-t { margin: 18px 0 10px; }
+#hechosHoy .hh-act { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 8px; }
+#hechosHoy .hh-act b { display: block; font-size: 16px; }
+#hechosHoy .hh-act small { display: block; color: var(--mut); font-size: 13.5px; margin-top: 2px; }
+#hechosHoy .hh-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#hechosHoy .hh-cmp > div { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+#hechosHoy .hh-cmp > div:last-child { border-color: color-mix(in srgb, var(--acc, #ff5a1f) 45%, var(--line)); }
+#hechosHoy .hh-cmp small { display: block; color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+#hechosHoy .hh-cmp b { display: block; font-size: 14.5px; margin: 2px 0; }
+#hechosHoy .hh-cmp span { color: var(--mut); font-size: 13px; }
+#hechosHoy .hh-n { font-size: 13.5px; color: var(--mut); margin: 8px 2px 0; }
