@@ -13,32 +13,44 @@
   function pintaSemanaPlan() {
     if (!semEl || window.sinPlan?.()) { resumen.innerHTML = ""; return; }
     const { out } = planSemana(), di = dow(hoy);
-    let totMin = 0, totKm = 0, nSes = 0;
+    let totMin = 0, totKm = 0, nSes = 0, totTss = 0, hMin = 0, hKm = 0, hTss = 0, nNo = 0;
+    const nb = (t) => String(t).replace(/ (?=h\b|km\b|m\b|TSS\b)/g, "\u00a0").replace(/(\d) h\u00a0/g, "$1\u00a0h\u00a0");
+    const cifras = (min, km, tss) => [min ? fmtMin(min) : "", km > 0.1 ? dec(km) + " km" : "", tss ? Math.round(tss) + " TSS" : ""].filter(Boolean).map(nb).join(" · ");
     const porSp = {};
     semEl.innerHTML = out.map((s, i) => {
       const d = addD(lunes, i), pas = i < di, esHoy = i === di;
       const desc = s.sp === "rest";
-      let km = 0;
+      const reales = window.realesDia ? window.realesDia(d) : [];
+      const rMin = reales.reduce((t, a) => t + a.min, 0), rKm = reales.reduce((t, a) => t + (a.km || 0), 0), rTss = reales.reduce((t, a) => t + (a.tss || 0), 0);
+      hMin += rMin; hKm += rKm; hTss += rTss;
+      const fallado = pas && !desc && !s.previo && !reales.length;
+      if (fallado) nNo++;
+      const conReal = !s.previo && !desc && (reales.length || fallado);
+      let km = 0, tss = 0;
       if (!desc && s.min) {
-        try { const r = window.resumenSesion ? window.resumenSesion(s) : null; km = r && r.km > 0.2 && s.sp !== "swim" ? r.km : 0; } catch (_) {}
-        totMin += s.min; totKm += km; nSes++;
+        try { const r = window.resumenSesion ? window.resumenSesion(s) : null; km = r && r.km > 0.2 && s.sp !== "swim" ? r.km : 0; tss = r && r.tss ? r.tss : 0; } catch (_) {}
+        totMin += s.min; totKm += km; totTss += tss; nSes++;
         porSp[s.sp] = (porSp[s.sp] || 0) + s.min;
       }
       const hecho = (typeof hechoDia === "function" ? hechoDia(i, s) : "") || "";
-      const meta = desc ? (s.previo ? "" : "Día libre para asimilar") : [fmtMin(s.min), km ? dec(km) + " km" : "", s.z && s.z !== "—" ? s.z : ""].filter(Boolean).join(" · ");
-      const estado = hecho || (s.mod ? '<span class="tag chg">Cambiado</span>' : s.motivo && !pas ? '<span class="tag">Ajustado</span>' : "");
-      const reales = window.realesDia ? window.realesDia(d) : [];
-      const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${esc(window.datosAct(a)).replace(/ h /g, "\u00a0h\u00a0").replace(/ (km|m)\b/g, "\u00a0$1")}</span>`; }).join("");
-      return `<div class="row dia ${desc ? "libre" : ""} ${esHoy ? "hoy" : ""} ${pas ? "pasado" : ""}" style="--c:${SPC[s.sp] || "#b7bcc4"}">
+      const meta = conReal ? "" : desc ? (s.previo ? "" : "Día libre para asimilar") : [fmtMin(s.min), km ? dec(km) + " km" : "", tss ? Math.round(tss) + " TSS" : "", s.z && s.z !== "—" ? s.z : ""].filter(Boolean).map(nb).join(" · ");
+      const pvh = conReal ? `<div class="pvh"><span><small>Previsto</small>${cifras(s.min, km, tss)}</span><span class="${fallado ? "no" : ""}"><small>Hecho</small>${fallado ? "Nada" : cifras(rMin, rKm, rTss)}</span></div>` : "";
+      const estado = fallado ? '<span class="tag no">No hecho</span>' : hecho || (s.mod ? '<span class="tag chg">Cambiado</span>' : s.motivo && !pas ? '<span class="tag">Ajustado</span>' : "");
+      const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${conReal ? "" : esc(window.datosAct(a)).replace(/ h /g, "\u00a0h\u00a0").replace(/ (km|m)\b/g, "\u00a0$1")}</span>`; }).join("");
+      return `<div class="row dia ${desc ? "libre" : ""} ${esHoy ? "hoy" : ""} ${pas ? "pasado" : ""} ${fallado ? "fallado" : ""}" style="--c:${SPC[s.sp] || "#b7bcc4"}">
         <div class="d">${DIAS[i]}<small>${d.getDate()}</small></div>
         <div class="cuerpo"><span class="tit"><span class="ico" aria-hidden="true">${SPI[s.sp] || "•"}</span>${esc(desc && !s.previo ? "Descanso" : s.n)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ""}${s.dos ? `<span class="meta">+ ${esc(s.dos.n)} · ${fmtMin(s.dos.min)}</span>` : ""}${lineaReal}</div>
-        <div class="n">${estado}</div></div>`;
+        <div class="n">${estado}</div>${pvh}</div>`;
     }).join("");
     const orden = ["run", "brick", "bike", "swim", "str"].filter((k) => porSp[k]);
     resumen.innerHTML = nSes ? `<div class="semRes">
       <div><small>Tiempo</small><b>${fmtMin(totMin)}</b></div>
       <div><small>Distancia</small><b>${totKm ? dec(totKm) + " km" : "—"}</b></div>
       <div><small>Sesiones</small><b>${nSes}</b></div></div>
+      <div class="semPvh"><span></span><small>Tiempo</small><small>Km</small><small>TSS</small>
+        <b>Previsto</b><span>${nb(fmtMin(totMin))}</span><span>${totKm ? dec(totKm) : "—"}</span><span>${Math.round(totTss) || "—"}</span>
+        <b>Hecho</b><span>${hMin ? nb(fmtMin(hMin)) : "—"}</span><span>${hKm > 0.1 ? dec(hKm) : "—"}</span><span>${Math.round(hTss) || "—"}</span></div>
+      ${nNo ? `<p class="semNo">${nNo} ${nNo === 1 ? "sesión sin hacer" : "sesiones sin hacer"} esta semana</p>` : ""}
       <div class="semBar">${orden.map((k) => `<i style="flex:${porSp[k]};background:${SPC[k]}" title="${esc(SPORTN[k])}"></i>`).join("")}</div>
       <div class="semLeg">${orden.map((k) => `<span><i style="background:${SPC[k]}"></i>${esc(SPORTN[k])} ${fmtMin(porSp[k])}</span>`).join("")}</div>` : "";
   }
