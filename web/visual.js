@@ -34,7 +34,7 @@
       }
       const hecho = (typeof hechoDia === "function" ? hechoDia(i, s) : "") || "";
       const meta = conReal ? "" : desc ? (s.previo ? "" : "Día libre para asimilar") : [fmtMin(s.min), km ? dec(km) + " km" : "", tss ? Math.round(tss) + " TSS" : "", s.z && s.z !== "—" ? s.z : ""].filter(Boolean).map(nb).join(" · ");
-      const pvh = conReal ? `<div class="pvh"><span><small>Previsto</small>${cifras(s.min, km, tss)}</span><span class="${fallado ? "no" : ""}"><small>Hecho</small>${fallado ? "Nada" : cifras(rMin, rKm, rTss)}</span></div>` : "";
+      const pvh = conReal ? `<div class="pvh ${fallado ? "solo" : ""}"><span><small>Previsto</small>${cifras(s.min, km, tss)}</span>${fallado ? "" : `<span><small>Hecho</small>${cifras(rMin, rKm, rTss)}</span>`}</div>` : "";
       const estado = fallado ? '<span class="tag no">No hecho</span>' : hecho || (s.mod ? '<span class="tag chg">Cambiado</span>' : s.motivo && !pas ? '<span class="tag">Ajustado</span>' : "");
       const lineaReal = reales.map((a) => { const t = window.tipoAct(a); return `<span class="real">${ICO(t.ic, { t: 15 })}<b>${esc(t.n)}</b> ${conReal ? "" : esc(window.datosAct(a)).replace(/ h /g, "\u00a0h\u00a0").replace(/ (km|m)\b/g, "\u00a0$1")}</span>`; }).join("");
       return `<div class="row dia ${desc ? "libre" : ""} ${esHoy ? "hoy" : ""} ${pas ? "pasado" : ""} ${fallado ? "fallado" : ""}" style="--c:${SPC[s.sp] || "#b7bcc4"}">
