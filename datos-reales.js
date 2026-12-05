@@ -320,7 +320,8 @@ async function cargar() {
     try {
       const ayer = new Date(Date.now() - 864e5);
       const { data: ult } = await supabase.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", isoLocal(ayer)).order("fecha");
-      faltaNoche = !window.nocheDeHoy(ult || []);
+      const { data: ata } = await supabase.from("sueno_atajo").select("fecha,sueno_s").gte("fecha", isoLocal(ayer));
+      faltaNoche = !window.nocheDeHoy([...(ult || []), ...(ata || [])]);
     } catch (_) {}
     const forzar = sessionStorage.getItem("fondo.forzarSync") === "1";
     sessionStorage.removeItem("fondo.forzarSync");
@@ -340,6 +341,17 @@ async function cargar() {
       supabase.from("bienestar").select("fecha,sueno_s,vfc_rmssd,fc_reposo,sueno_puntuacion,sueno_calidad,fc_dormido:datos->avgSleepingHR,spo2:datos->spO2,pasos:datos->steps,act:datos->>updated").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5))).order("fecha"),
     ]);
     if (e1 || e2) throw e1 || e2;
+    // Sueño que llega al instante desde el iPhone (Atajo): rellena la noche si intervals.icu aún no la tiene y añade las fases.
+    try {
+      const { data: ata } = await supabase.from("sueno_atajo").select("fecha,sueno_s,en_cama_s,profundo_s,rem_s,ligero_s,despierto_s,inicio,fin,recibido").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5)));
+      for (const a of ata || []) {
+        let f = bien.find((x) => x.fecha === a.fecha);
+        if (!f) { f = { fecha: a.fecha }; bien.push(f); }
+        if (!(f.sueno_s > 0) && a.sueno_s > 0) { f.sueno_s = a.sueno_s; f.fuenteSueno = "iPhone"; }
+        f.fases = a;
+      }
+      bien.sort((x, y) => (x.fecha < y.fecha ? -1 : 1));
+    } catch (_) {}
 
     const ACTS = acts
       .filter((a) => DEP[a.deporte] && a.tiempo_mov_s > 0)
@@ -375,7 +387,7 @@ async function cargar() {
     window.SIN_SALUD = faltan;
     const conSueno = bien.filter((f) => f.sueno_s > 0 && f.sueno_s <= 14 * 3600);
     const nh = window.nocheDeHoy(bien);
-    window.NOCHES = conSueno.map((f) => ({ fecha: f.fecha, sueno: f.sueno_s / 3600, puntos: f.sueno_puntuacion, calidad: f.sueno_calidad, vfc: f.vfc_rmssd != null ? +f.vfc_rmssd : null, fcr: f.fc_reposo, fcDormido: f.fc_dormido != null ? +f.fc_dormido : null, spo2: f.spo2 != null ? +f.spo2 : null, pasos: f.pasos != null ? +f.pasos : null, act: f.act }));
+    window.NOCHES = conSueno.map((f) => ({ fecha: f.fecha, fases: f.fases || null, fuente: f.fuenteSueno || "Suunto", sueno: f.sueno_s / 3600, puntos: f.sueno_puntuacion, calidad: f.sueno_calidad, vfc: f.vfc_rmssd != null ? +f.vfc_rmssd : null, fcr: f.fc_reposo, fcDormido: f.fc_dormido != null ? +f.fc_dormido : null, spo2: f.spo2 != null ? +f.spo2 : null, pasos: f.pasos != null ? +f.pasos : null, act: f.act }));
     window.SALUD_INFO = { ultima: (nh || conSueno.at(-1))?.fecha || null, hoy: !!nh, sincronizado: new Date() };
 
     const NOMBRES = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza" };

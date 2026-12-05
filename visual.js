@@ -220,6 +220,7 @@ ${ctxN()}`;
       </div></div>`;
     document.body.appendChild(d);
     if (window.bloqueAvisos) { d.querySelector(".nh-cuerpo").insertAdjacentHTML("afterbegin", `<h3>Avisos al móvil</h3><div id="avisosCaja"></div>`); window.bloqueAvisos(d.querySelector("#avisosCaja")); }
+    if (window.bloqueAtajo) { const av = d.querySelector("#avisosCaja"); (av || d.querySelector(".nh-cuerpo h3"))?.insertAdjacentHTML(av ? "afterend" : "beforebegin", `<h3>Sueño al instante (iPhone)</h3><div id="atajoCaja"></div>`); window.bloqueAtajo(d.querySelector("#atajoCaja")); }
     const cerrar = () => d.remove();
     d.querySelector(".nh-fondo").onclick = cerrar;
     d.querySelector(".nh-x").onclick = cerrar;

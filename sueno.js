@@ -54,6 +54,20 @@
   }
   const media = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   const de = (a) => { const m = media(a); return a.length > 2 ? Math.sqrt(media(a.map((v) => (v - m) ** 2))) : null; };
+  // Fases de la noche que llegan del iPhone (Atajo): barra y minutos de cada fase.
+  const fasesHtml = (f) => {
+    const F = [["profundo_s", "Profundo", "#4338ca"], ["rem_s", "REM", "#8b5cf6"], ["ligero_s", "Ligero", "#60a5fa"], ["despierto_s", "Despierto", "#f59e0b"]].filter(([k]) => f[k] > 0);
+    if (!F.length) return "";
+    const tot = F.reduce((t, [k]) => t + f[k], 0);
+    const hm = (x) => { const m = Math.round(x / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m} min`; };
+    const hora = (t) => (t ? new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "");
+    const ref = { profundo_s: "Lo normal: 13–23 % del sueño", rem_s: "Lo normal: 20–25 % del sueño", ligero_s: "Lo normal: alrededor del 50 %", despierto_s: "Unos minutos es normal" };
+    return `<h3>Fases del sueño</h3><div class="sp-card">
+      <p class="sm mut" style="margin:0 0 8px">${f.inicio ? `Te dormiste a las ${hora(f.inicio)} y te despertaste a las ${hora(f.fin)}` : ""} · datos del iPhone</p>
+      <div class="sp-fbar">${F.map(([k, , c]) => `<i style="flex:${f[k]};background:${c}"></i>`).join("")}</div>
+      ${F.map(([k, t, c]) => `<div class="sp-fase"><i style="background:${c}"></i><b>${t}</b><span>${hm(f[k])} · ${Math.round((f[k] / tot) * 100)} %</span><small>${ref[k]}</small></div>`).join("")}
+    </div>`;
+  };
   const fh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
   const DS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const fCorta = (d) => `${DS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`;
@@ -152,7 +166,7 @@
           <b class="sp-gt">VFC</b>${barras(ult14, "vfc", "#8b5cf6", rV.m ? Math.round(rV.m) : 0, (v) => "media " + v, false)}
           <b class="sp-gt">FC en reposo</b>${barras(ult14, "fcr", "#e0401c", rF.m ? Math.round(rF.m) : 0, (v) => "media " + v, false)}</div>
         <h3>Fases del sueño</h3>
-        <div class="sp-card"><p class="sm mut">Suunto no envía a intervals.icu el reparto de sueño profundo, ligero y REM, así que aquí aún no puedo enseñártelo. Lo que sí cuenta para tu entreno (horas, VFC y pulso en reposo) lo tengo.</p></div>
+        ${n.fases ? fasesHtml(n.fases) : `<div class="sp-card"><p class="sm mut">Suunto no envía a intervals.icu el reparto de sueño profundo, ligero y REM. Con el atajo del iPhone (Ajustes de Noa › Sueño al instante) te llegan las fases en cuanto te despiertas.</p></div>`}
         <p class="sm mut" style="margin:14px 2px 30px">Datos de tu reloj vía intervals.icu. El rango normal es tu media de las noches anteriores (hasta 60).</p>
       </div>`;
     pag.querySelector(".sp-atras").onclick = cerrar;
