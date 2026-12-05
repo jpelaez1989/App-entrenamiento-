@@ -51,13 +51,20 @@
     caja.querySelector("#avOff")?.addEventListener("click", async () => { await desactivar(); pintaBloque(caja); });
   }
   window.bloqueAvisos = pintaBloque;
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("#noaAjustes")) return;
-    setTimeout(() => {
-      const cuerpo = document.querySelector("#noaHoja .nh-cuerpo");
-      if (!cuerpo || cuerpo.querySelector("#avisosCaja")) return;
-      cuerpo.insertAdjacentHTML("afterbegin", `<h3>Avisos al móvil</h3><div id="avisosCaja"></div>`);
-      pintaBloque(cuerpo.querySelector("#avisosCaja"));
-    }, 0);
-  });
+  // Tarjeta en Hoy para activarlos sin buscar en ajustes (desaparece al activarlos o al cerrarla).
+  const tarjeta = document.createElement("div");
+  tarjeta.id = "avisosHoy";
+  async function pintaHoy() {
+    const hoyEl = document.getElementById("parteManana") || document.getElementById("hoyHero");
+    if (!hoyEl) return;
+    if (!tarjeta.isConnected) hoyEl.after(tarjeta);
+    const e = await estado();
+    if (e === "activo" || e === "no" || store.get("avisosCerrado", false)) { tarjeta.innerHTML = ""; return; }
+    tarjeta.innerHTML = `<div class="card avisos-card"><div class="av-cab">${ICOB("sol")}<b>Avisos de la mañana</b><button type="button" class="av-x" aria-label="Cerrar">✕</button></div><div id="avisosCajaHoy"></div></div>`;
+    tarjeta.querySelector(".av-x").onclick = () => { store.set("avisosCerrado", true); tarjeta.innerHTML = ""; };
+    pintaBloque(tarjeta.querySelector("#avisosCajaHoy"));
+  }
+  const rhAv = renderHoy;
+  renderHoy = function () { rhAv(); pintaHoy().catch(() => {}); };
+  pintaHoy().catch(() => {});
 }
