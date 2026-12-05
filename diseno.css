@@ -375,3 +375,4 @@ svg.ico { display: inline-block; vertical-align: middle; flex: none; }
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-y: none; }
 input, select, textarea { font-size: 16px !important; }
 * { -webkit-tap-highlight-color: transparent; }
+#semana .pvh.solo { grid-template-columns: 1fr; } #semana .pvh.solo > span { background: #fff !important; }
