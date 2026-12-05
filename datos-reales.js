@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["iconos.js", "diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js", "avisos.js"] : [])];
+    const ficheros = ["iconos.js", "diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js", "avisos.js", "valorar.js"] : [])];
     const v = window.VERSION_APP || Date.now();
     const s0 = document.getElementById("app-principal").textContent;
     let linea = s0.split("\n").length;
@@ -337,7 +337,7 @@ async function cargar() {
     const desde = new Date();
     desde.setDate(desde.getDate() - 120);
     const [{ data: acts, error: e1 }, { data: bien, error: e2 }] = await Promise.all([
-      supabase.from("actividades").select("fecha,deporte,nombre,tiempo_mov_s,distancia_m,desnivel_m,carga,datos").gte("fecha", isoLocal(desde)).order("fecha"),
+      supabase.from("actividades").select("id,id_origen,fecha,deporte,nombre,tiempo_mov_s,distancia_m,desnivel_m,carga,datos").gte("fecha", isoLocal(desde)).order("fecha"),
       supabase.from("bienestar").select("fecha,sueno_s,vfc_rmssd,fc_reposo,sueno_puntuacion,sueno_calidad,fc_dormido:datos->avgSleepingHR,spo2:datos->spO2,pasos:datos->steps,act:datos->>updated").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5))).order("fecha"),
     ]);
     if (e1 || e2) throw e1 || e2;
@@ -359,6 +359,8 @@ async function cargar() {
         const min = a.tiempo_mov_s / 60;
         return {
           f: a.fecha,
+          uid: a.id,
+          ido: a.id_origen,
           sp: DEP[a.deporte],
           dep: a.deporte,
           min,
