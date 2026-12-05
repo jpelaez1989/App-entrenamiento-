@@ -147,7 +147,7 @@
     if (!window.nutricionPara) return "";
     const n = window.nutricionPara(min, s);
     if (!n) return "";
-    if (!n.plan.length) return `<p class="sm mut">Objetivo: ${n.objetivo} g de hidratos por hora. Mándale al entrenador fotos de tus geles, barritas o bebidas (📷 en el chat) y te montaré el plan con lo que tienes.</p>`;
+    if (!n.plan.length) return `<p class="sm mut">Objetivo: ${n.objetivo} g de hidratos por hora. Mándale al entrenador fotos de tus geles, barritas o bebidas (botón de la cámara en el chat) y te montaré el plan con lo que tienes.</p>`;
     return `<div class="fnut"><div class="sm"><b>Tu plan con lo que tienes</b> · objetivo ${n.objetivo} g/h, total ${n.total} g</div>${n.plan.map((x) => `<div class="fp"><span class="fd">${x.min ? `min ${x.min}` : "todo"}</span><div>${esc(x.txt)}</div></div>`).join("")}</div>`;
   }
 

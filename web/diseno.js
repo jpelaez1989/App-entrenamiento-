@@ -46,7 +46,7 @@
     const falta = window.SUPABASE && window.SIN_SALUD && window.SIN_SALUD.length;
     if (semaforoCard) semaforoCard.style.display = falta ? "none" : "";
     if (falta) {
-      salud.innerHTML = `<div class="card" style="text-align:center;padding:22px 18px"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de salud</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")}. Conecta tu reloj a intervals.icu y activa la importación de sueño y bienestar. Mientras tanto no te enseño nada inventado.</p><button class="link" id="syncAhora" style="margin-top:8px">Actualizar ahora</button></div>`;
+      salud.innerHTML = `<div class="card" style="text-align:center;padding:22px 18px"><div class="ico-gr">${ICO("reloj",{t:40,g:1.5})}</div><h2 style="margin:6px 0">Aún no hay datos de salud</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")}. Conecta tu reloj a intervals.icu y activa la importación de sueño y bienestar. Mientras tanto no te enseño nada inventado.</p><button class="link" id="syncAhora" style="margin-top:8px">Actualizar ahora</button></div>`;
       salud.querySelector("#syncAhora")?.addEventListener("click", (e) => { e.target.textContent = "Actualizando…"; window.sincronizarAhora?.(); });
       return;
     }
@@ -64,11 +64,11 @@
       salud.innerHTML = cab + `
         <div class="lista"><div class="anillos">${anillo(pSueno, "#3b82f6", Math.round(pSueno * 100) + (conPuntos ? "" : "%"), conPuntos ? "Puntuación de sueño" : "Sueño (de 8 h)")}<span class="sep"></span>${anillo(r / 100, colRec, r + "%", "Recuperación")}</div></div>
         <div class="lista" style="margin-top:12px">
-          ${fila("🌙", "Horas dormidas", fh(n.sueno), "", tend(n.sueno, sMedia, true, 0.25), `media 7 días ${fh(sMedia)}`)}
-          ${fila("❤️", "FC en reposo", Math.round(n.rhr), "ppm", tend(n.rhr, rMedia, false, 1.5), `normal ${Math.round(rMedia)}`)}
-          ${fila("〰️", "VFC", Math.round(n.hrv), "ms", tend(n.hrv, hMedia, true, 3), `normal ${Math.round(hMedia)}`)}
-          ${fila("📈", "Forma", Math.round(c.ctl[L]), "", tend(c.ctl[L], c.ctl[Math.max(0, L - 7)], true, 1), "carga de las últimas 6 semanas")}
-          ${fila("🔋", "Fatiga", Math.round(c.atl[L]), "", tend(c.atl[L], c.ctl[L], false, 3), "carga de los últimos 7 días")}
+          ${fila(ICOB("luna"), "Horas dormidas", fh(n.sueno), "", tend(n.sueno, sMedia, true, 0.25), `media 7 días ${fh(sMedia)}`)}
+          ${fila(ICOB("corazon"), "FC en reposo", Math.round(n.rhr), "ppm", tend(n.rhr, rMedia, false, 1.5), `normal ${Math.round(rMedia)}`)}
+          ${fila(ICOB("vfc"), "VFC", Math.round(n.hrv), "ms", tend(n.hrv, hMedia, true, 3), `normal ${Math.round(hMedia)}`)}
+          ${fila(ICOB("forma"), "Forma", Math.round(c.ctl[L]), "", tend(c.ctl[L], c.ctl[Math.max(0, L - 7)], true, 1), "carga de las últimas 6 semanas")}
+          ${fila(ICOB("fatiga"), "Fatiga", Math.round(c.atl[L]), "", tend(c.atl[L], c.ctl[L], false, 3), "carga de los últimos 7 días")}
         </div>`;
       salud.querySelector("#syncAhora")?.addEventListener("click", (e) => { e.target.textContent = "Actualizando…"; window.sincronizarAhora?.(); });
     } catch (e) {

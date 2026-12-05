@@ -102,7 +102,7 @@
     if (!sinPlan()) return r;
     return { ...r, fn: "Sin plan", out: r.out.map(() => ({ sp: "rest", n: "Sin plan todavía", min: 0, z: "" })) };
   };
-  const tarjetaSinPlan = (txt) => `<div class="card" id="sinPlanCard" style="border:2px dashed var(--line,#ddd);text-align:center;padding:26px 18px"><div style="font-size:34px">📝</div><h2 style="margin:8px 0 6px">Aún no tienes plan</h2><p class="sm mut">${txt}</p><a href="#chat" data-v="chat" class="btnSinPlan">Hablar con mi entrenador</a></div>`;
+  const tarjetaSinPlan = (txt) => `<div class="card" id="sinPlanCard" style="border:2px dashed var(--line,#ddd);text-align:center;padding:26px 18px"><div class="ico-gr">${ICO("plan",{t:40,g:1.5})}</div><h2 style="margin:8px 0 6px">Aún no tienes plan</h2><p class="sm mut">${txt}</p><a href="#chat" data-v="chat" class="btnSinPlan">Hablar con mi entrenador</a></div>`;
   function aplicaSinPlan() {
     const on = sinPlan();
     const ocultar = (el) => { if (el) el.style.display = on ? "none" : ""; };
@@ -172,7 +172,7 @@
       if (!d) return;
       const falta = window.SIN_SALUD && window.SIN_SALUD.length;
       [...d.children].forEach((c) => { if (c.id !== "sinSalud") c.style.display = falta ? "none" : ""; });
-      if (falta && !document.getElementById("sinSalud")) d.insertAdjacentHTML("afterbegin", `<div class="card" id="sinSalud" style="text-align:center"><div style="font-size:30px">⌚</div><h2 style="margin:6px 0">Aún no hay datos de descanso</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")} en intervals.icu.</p></div>`);
+      if (falta && !document.getElementById("sinSalud")) d.insertAdjacentHTML("afterbegin", `<div class="card" id="sinSalud" style="text-align:center"><div class="ico-gr">${ICO("reloj",{t:40,g:1.5})}</div><h2 style="margin:6px 0">Aún no hay datos de descanso</h2><p class="sm mut">Faltan al menos 7 noches de ${window.SIN_SALUD.join(", ")} en intervals.icu.</p></div>`);
     };
   }
 })();

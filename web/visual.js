@@ -2,7 +2,7 @@
 // semana en tarjetas por día con deporte, duración, distancia y estado; resumen semanal por deporte;
 // chat con cabecera del entrenador y texto con formato (negritas y listas).
 {
-  const SPI = { run: "🏃", bike: "🚴", swim: "🏊", str: "🏋️", brick: "🔁", rest: "😴" };
+  const SPI = new Proxy({}, { get: (_, k) => (window.ICO_SP[k] ? ICO(window.ICO_SP[k], { t: 18 }) : undefined) });
 
   // ---------- Plan: resumen de la semana + tarjetas por día ----------
   const semEl = document.getElementById("semana");
@@ -66,7 +66,7 @@
 
 // ---------- Datos: tarjetas, lista de entrenos y seguridad legible ----------
 {
-  const SPI = { run: "🏃", bike: "🚴", swim: "🏊", str: "🏋️" };
+  const SPI = new Proxy({}, { get: (_, k) => (window.ICO_SP[k] ? ICO(window.ICO_SP[k], { t: 22 }) : undefined) });
   const dEnt = document.getElementById("d-entrenos");
   const lista = document.createElement("div");
   lista.id = "actLista";
@@ -146,7 +146,7 @@ ${ctxN()}`;
         document.querySelectorAll("#chatLog .msg.a").forEach((m) => {
           if (m.querySelector(".hablar")) return;
           const b = document.createElement("button");
-          b.type = "button"; b.className = "hablar"; b.setAttribute("aria-label", "Escuchar"); b.textContent = "🔊";
+          b.type = "button"; b.className = "hablar"; b.setAttribute("aria-label", "Escuchar"); b.innerHTML = ICO("altavoz", { t: 17, color: "currentColor" });
           m.appendChild(b);
         });
       } catch (e) { window.anotaFallo?.("visual-voz", e); }
@@ -181,7 +181,7 @@ ${ctxN()}`;
   };
 
   const cab = document.getElementById("chatCab");
-  if (cab && !document.getElementById("noaAjustes")) cab.insertAdjacentHTML("beforeend", `<button type="button" id="noaAjustes" aria-label="Ajustes de Noa">⚙︎</button>`);
+  if (cab && !document.getElementById("noaAjustes")) cab.insertAdjacentHTML("beforeend", `<button type="button" id="noaAjustes" aria-label="Ajustes de Noa">${ICO("ajustes", { color: "currentColor" })}</button>`);
 
   const voces = () => ("speechSynthesis" in window ? speechSynthesis.getVoices().filter((v) => /^es/i.test(v.lang)) : []);
   window.vozNoa = () => { const n = N(); const V = voces(); return V.find((v) => v.name === n.voz) || V.find((v) => /es-ES/i.test(v.lang)) || V[0] || null; };
@@ -199,7 +199,7 @@ ${ctxN()}`;
       <h3>Longitud de las respuestas</h3>${grupo("largo", LARGO)}
       <h3>Voz</h3>
       ${V.length ? `<select id="noaVoz">${V.map((v) => `<option value="${esc(v.name)}" ${window.vozNoa()?.name === v.name ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select>
-      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ghost" id="noaProbar" style="flex:1">🔊 Probar voz</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="ghost" id="noaProbar" style="flex:1">${ICO("altavoz", { t: 18, color: "currentColor" })} Probar voz</button></div>
       <label class="nh-sw"><input type="checkbox" id="noaAuto" ${n.auto ? "checked" : ""}> Leer en voz alta cada respuesta nueva</label>` : `<p class="sm mut">Este navegador no tiene voces en español.</p>`}
       </div></div>`;
     document.body.appendChild(d);
@@ -250,9 +250,9 @@ ${ctxN()}`;
     if (E.manana === k) {
       const m = [...CHAT].reverse().find((x) => x.role === "assistant");
       const txt = m ? String(m.content).replace(/[*#]/g, "").replace(/\s+/g, " ").slice(0, 170) : "";
-      tarjeta.innerHTML = txt ? `<a class="parte" href="#chat"><span class="pi">☀️</span><span><b>Parte de la mañana de Noa</b><small>${esc(txt)}…</small><em>Responder a Noa ›</em></span></a>` : "";
+      tarjeta.innerHTML = txt ? `<a class="parte" href="#chat"><span class="pi">${ICOB("sol", { t: 24 })}</span><span><b>Parte de la mañana de Noa</b><small>${esc(txt)}…</small><em>Responder a Noa ›</em></span></a>` : "";
     } else if (SI && !SI.hoy && new Date().getHours() < 12) {
-      tarjeta.innerHTML = `<div class="parte espera"><span class="pi">⌚</span><span><b>Esperando los datos de esta noche</b><small>En cuanto lleguen de tu reloj, Noa te deja aquí el entreno de hoy adaptado a cómo has dormido.</small></span></div>`;
+      tarjeta.innerHTML = `<div class="parte espera"><span class="pi">${ICOB("reloj", { t: 24 })}</span><span><b>Esperando los datos de esta noche</b><small>En cuanto lleguen de tu reloj, Noa te deja aquí el entreno de hoy adaptado a cómo has dormido.</small></span></div>`;
     } else tarjeta.innerHTML = "";
   }
   const rhP = renderHoy;

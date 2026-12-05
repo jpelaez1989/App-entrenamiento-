@@ -149,7 +149,7 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
     const lbl = document.createElement("label");
     lbl.className = "fotoBtn";
     lbl.title = "Mandar una foto";
-    lbl.innerHTML = '<input type="file" accept="image/*" id="chatFoto" hidden><span aria-hidden="true">📷</span><span class="vh">Mandar una foto</span>';
+    lbl.innerHTML = '<input type="file" accept="image/*" id="chatFoto" hidden><span aria-hidden="true">' + ICO("camara", { color: "currentColor" }) + '</span><span class="vh">Mandar una foto</span>';
     form.prepend(lbl);
     $("chatFoto").addEventListener("change", async (e) => {
       const files = [...e.target.files].slice(0, 4);
@@ -159,7 +159,7 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
       $("chatIn").value = "";
       busy = true;
       $("chatBtn").disabled = true;
-      CHAT.push({ role: "user", content: `📷 ${files.length > 1 ? files.length + " fotos" : "Foto"}. ${texto}` });
+      CHAT.push({ role: "user", content: `${files.length > 1 ? files.length + " fotos" : "Foto"}. ${texto}` });
       renderChat();
       const div = document.createElement("div");
       div.className = "msg a";
@@ -204,10 +204,10 @@ Cuando hables de un entreno o carrera, recomienda qué material usar de su lista
   function pintaListas() {
     const c = $("p-mat");
     if (!c) return;
-    const filaMat = (m) => `<div class="fila"><span class="ic">${/zapat/.test(m.tipo) ? "👟" : /bici|rodillo/.test(m.tipo) ? "🚴" : /neopreno|gafas/.test(m.tipo) ? "🏊" : "🎒"}</span><span><b>${esc(m.nombre || TIPOS_MAT[m.tipo] || "Material")}</b><br><span class="sm mut">${esc(TIPOS_MAT[m.tipo] || "")}${m.km != null ? ` · ${m.km} km${m.vida_km ? ` de ~${m.vida_km}` : ""}` : ""}</span>${m.uso ? `<br><span class="sm">${esc(m.uso)}</span>` : ""}</span><span></span><button class="link" data-quitar-mat="${m.id}" aria-label="Quitar">✕</button></div>`;
-    const filaCom = (x) => `<div class="fila"><span class="ic">${x.tipo === "gel" ? "🧪" : x.tipo === "barrita" ? "🍫" : x.tipo === "bebida" ? "🥤" : x.tipo === "sales" ? "🧂" : "🍌"}</span><span><b>${esc(x.nombre || "Producto")}</b><br><span class="sm mut">${esc(x.unidad || TIPOS_COMIDA[x.tipo] || "")}</span><br><span class="sm">${x.hidratos_g ?? "?"} g hidratos · ${x.sodio_mg ?? "?"} mg sodio${x.cafeina_mg ? ` · ${x.cafeina_mg} mg cafeína` : ""}</span></span><span class="sm mut">${x.cantidad != null ? "×" + x.cantidad : ""}</span><button class="link" data-quitar-com="${x.id}" aria-label="Quitar">✕</button></div>`;
+    const filaMat = (m) => `<div class="fila"><span class="ic">${ICOB(/zapat/.test(m.tipo) ? "zapatilla" : /bici|rodillo/.test(m.tipo) ? "bici" : /neopreno|gafas/.test(m.tipo) ? "natacion" : "mochila")}</span><span><b>${esc(m.nombre || TIPOS_MAT[m.tipo] || "Material")}</b><br><span class="sm mut">${esc(TIPOS_MAT[m.tipo] || "")}${m.km != null ? ` · ${m.km} km${m.vida_km ? ` de ~${m.vida_km}` : ""}` : ""}</span>${m.uso ? `<br><span class="sm">${esc(m.uso)}</span>` : ""}</span><span></span><button class="link" data-quitar-mat="${m.id}" aria-label="Quitar">✕</button></div>`;
+    const filaCom = (x) => `<div class="fila"><span class="ic">${ICOB(["gel", "barrita", "bebida", "sales"].includes(x.tipo) ? x.tipo : "comida")}</span><span><b>${esc(x.nombre || "Producto")}</b><br><span class="sm mut">${esc(x.unidad || TIPOS_COMIDA[x.tipo] || "")}</span><br><span class="sm">${x.hidratos_g ?? "?"} g hidratos · ${x.sodio_mg ?? "?"} mg sodio${x.cafeina_mg ? ` · ${x.cafeina_mg} mg cafeína` : ""}</span></span><span class="sm mut">${x.cantidad != null ? "×" + x.cantidad : ""}</span><button class="link" data-quitar-com="${x.id}" aria-label="Quitar">✕</button></div>`;
     c.innerHTML = `
-      <div class="alert calm"><p class="sm"><b>Lo más fácil:</b> en el chat pulsa 📷 y hazle una foto a tus zapatillas, tu bici o a los geles y barritas que compras. El entrenador lo reconoce, lo guarda aquí y lo tiene en cuenta en cada entreno.</p></div>
+      <div class="alert calm"><p class="sm"><b>Lo más fácil:</b> en el chat pulsa el botón de la cámara y hazle una foto a tus zapatillas, tu bici o a los geles y barritas que compras. El entrenador lo reconoce, lo guarda aquí y lo tiene en cuenta en cada entreno.</p></div>
       <h2 class="titulo-seccion">Mi material</h2>
       <div class="lista">${P.material.map(filaMat).join("") || '<div class="fila"><span></span><span class="mut">Aún no hay material.</span><span></span><span></span></div>'}</div>
       <details class="card" id="addMat" style="margin-top:12px"><summary class="sumrow"><b>+ Añadir material a mano</b></summary>
