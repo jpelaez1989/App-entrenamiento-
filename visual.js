@@ -203,6 +203,7 @@ ${ctxN()}`;
       <label class="nh-sw"><input type="checkbox" id="noaAuto" ${n.auto ? "checked" : ""}> Leer en voz alta cada respuesta nueva</label>` : `<p class="sm mut">Este navegador no tiene voces en español.</p>`}
       </div></div>`;
     document.body.appendChild(d);
+    if (window.bloqueAvisos) { d.querySelector(".nh-cuerpo").insertAdjacentHTML("afterbegin", `<h3>Avisos al móvil</h3><div id="avisosCaja"></div>`); window.bloqueAvisos(d.querySelector("#avisosCaja")); }
     const cerrar = () => d.remove();
     d.querySelector(".nh-fondo").onclick = cerrar;
     d.querySelector(".nh-x").onclick = cerrar;
@@ -248,9 +249,10 @@ ${ctxN()}`;
     const SI = window.SALUD_INFO;
     if (window.sinPlan?.()) { tarjeta.innerHTML = ""; return; }
     if (E.manana === k) {
-      const m = [...CHAT].reverse().find((x) => x.role === "assistant");
+      const g = store.get("parteTxt", null);
+      const m = g && g.k === k ? { content: g.t } : [...CHAT].reverse().find((x) => x.role === "assistant");
       const txt = m ? String(m.content).replace(/[*#]/g, "").replace(/\s+/g, " ").slice(0, 170) : "";
-      tarjeta.innerHTML = txt ? `<a class="parte" href="#chat"><span class="pi">${ICOB("sol", { t: 24 })}</span><span><b>Parte de la mañana de Noa</b><small>${esc(txt)}…</small><em>Responder a Noa ›</em></span></a>` : "";
+      tarjeta.innerHTML = txt ? `<a class="parte" href="#chat"><span class="pi">${ICOB("sol", { t: 24 })}</span><span><b>${g && g.k === k ? "Parte de la mañana de Noa" : "Último mensaje de Noa"}</b><small>${esc(txt)}…</small><em>Responder a Noa ›</em></span></a>` : "";
     } else if (SI && !SI.hoy && new Date().getHours() < 12) {
       tarjeta.innerHTML = `<div class="parte espera"><span class="pi">${ICOB("reloj", { t: 24 })}</span><span><b>Esperando los datos de esta noche</b><small>En cuanto lleguen de tu reloj, Noa te deja aquí el entreno de hoy adaptado a cómo has dormido.</small></span></div>`;
     } else tarjeta.innerHTML = "";
