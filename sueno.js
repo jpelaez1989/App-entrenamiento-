@@ -57,8 +57,8 @@
   const fh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
   const DS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const fCorta = (d) => `${DS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`;
-  // Suunto guarda la noche con la fecha del día en que te acuestas: la mostramos como la mañana en que te levantas.
-  const desfase = (n) => (n.act && n.act.slice(0, 10) > n.fecha ? 1 : 0);
+  // La fecha de cada noche es la mañana en que te despiertas.
+  const desfase = () => 0; // intervals.icu ya usa la fecha del día en que te despiertas
   const manana = (n) => addD(parseIso(n.fecha), desfase(n));
 
   const valoracion = (p) => (p == null ? ["Sin puntuación", "var(--mut)"] : p >= 80 ? ["Excelente", "#2ea865"] : p >= 70 ? ["Buena", "#2ea865"] : p >= 60 ? ["Regular", "#f2a900"] : ["Mala", "#e0401c"]);
@@ -153,7 +153,7 @@
           <b class="sp-gt">FC en reposo</b>${barras(ult14, "fcr", "#e0401c", rF.m ? Math.round(rF.m) : 0, (v) => "media " + v, false)}</div>
         <h3>Fases del sueño</h3>
         <div class="sp-card"><p class="sm mut">Suunto no envía a intervals.icu el reparto de sueño profundo, ligero y REM, así que aquí aún no puedo enseñártelo. Lo que sí cuenta para tu entreno (horas, VFC y pulso en reposo) lo tengo.</p></div>
-        <p class="sm mut" style="margin:14px 2px 30px">Datos de tu reloj vía intervals.icu${n.act ? `, recibidos el ${new Date(n.act).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}. El rango normal es tu media de las noches anteriores (hasta 60).</p>
+        <p class="sm mut" style="margin:14px 2px 30px">Datos de tu reloj vía intervals.icu. El rango normal es tu media de las noches anteriores (hasta 60).</p>
       </div>`;
     pag.querySelector(".sp-atras").onclick = cerrar;
     pag.querySelector(".sp-ant").onclick = () => { idx = Math.max(0, idx - 1); pinta(); };

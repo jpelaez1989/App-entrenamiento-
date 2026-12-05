@@ -266,7 +266,7 @@ ${ctxN()}`;
       try {
         await SB.functions.invoke("sincronizar-intervals", { body: { dias: 3 } });
                 const ay = new Date(Date.now() - 864e5), fa = ay.getFullYear() + "-" + String(ay.getMonth() + 1).padStart(2, "0") + "-" + String(ay.getDate()).padStart(2, "0");
-        const { data: filas } = await SB.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", fa).order("fecha");
+        const { data: filas } = await SB.from("bienestar").select("fecha,sueno_s").gte("fecha", fa).order("fecha");
         const data = window.nocheDeHoy?.(filas || []);
         const escribiendo = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
         if (data && !escribiendo) location.reload();
