@@ -43,13 +43,9 @@ async function arrancar() {
   document.body.appendChild(n);
 }
 
-// ¿Ha llegado ya la noche de hoy? Suunto la guarda en intervals.icu con la fecha del día en que te acostaste,
-// así que vale la fila de hoy o la de ayer si se actualizó hoy.
-window.nocheDeHoy = (filas) => {
-  const hoyS = isoLocal(new Date()), ayerS = isoLocal(new Date(Date.now() - 864e5));
-  const medianoche = new Date(); medianoche.setHours(0, 0, 0, 0);
-  return filas.find((f) => f.sueno_s > 0 && (f.fecha === hoyS || (f.fecha === ayerS && f.act && new Date(f.act) >= medianoche))) || null;
-};
+// ¿Ha llegado ya la noche de hoy? intervals.icu guarda cada noche con la fecha del día en que te despiertas.
+// (Comprobado el 5/12 comparando con la app de Suunto: la fila de ayer es la noche anterior, no la de hoy.)
+window.nocheDeHoy = (filas) => filas.find((f) => f.sueno_s > 0 && f.fecha === isoLocal(new Date())) || null;
 
 // Botón "Actualizar ahora": fuerza la sincronización con intervals.icu y recarga.
 window.sincronizarAhora = () => { sessionStorage.setItem("fondo.forzarSync", "1"); location.reload(); };

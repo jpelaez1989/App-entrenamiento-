@@ -87,8 +87,8 @@ async function revisarManana() {
     const r = await fetch(`${BASE}/wellness?oldest=${ayer}&newest=${hoy}`, { headers: { Authorization: "Basic " + btoa(`API_KEY:${clave}`), Accept: "application/json" } });
     if (!r.ok) { res[usuario] = "intervals " + r.status; continue; }
     const filas: Record<string, unknown>[] = await r.json();
-    // Suunto guarda la noche con la fecha del día en que te acuestas: vale la fila de hoy o la de ayer actualizada hoy.
-    const noche = filas.find((w) => num(w.sleepSecs) && (w.id === hoy || (w.id === ayer && typeof w.updated === "string" && madrid(new Date(w.updated as string)).fecha === hoy)));
+    // intervals.icu guarda cada noche con la fecha del día en que te despiertas.
+    const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy);
     if (!noche) { res[usuario] = "sin noche todavía"; continue; }
     // Se guarda ya para que la app la tenga al abrir.
     await supabase.from("bienestar").upsert(filas.filter((w) => w.id).map((w) => ({
