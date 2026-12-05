@@ -82,8 +82,11 @@ async function avisar(usuario: string, aviso: { title: string; body: string; url
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const cuerpo = await req.json().catch(() => ({}));
-    const token = String(cuerpo.token ?? new URL(req.url).searchParams.get("token") ?? "").trim();
+    const crudo = await req.text();
+    let cuerpo: Record<string, unknown> = {};
+    try { cuerpo = JSON.parse(crudo); } catch (_) { cuerpo = { sueno: crudo }; }
+    console.log("atajo crudo", crudo.slice(0, 1500));
+    const token = String((cuerpo as { token?: string }).token ?? new URL(req.url).searchParams.get("token") ?? "").trim();
     if (token.length < 20) return json({ error: "Falta el token del atajo" }, 401);
     const { data: tk } = await supabase.from("atajo_tokens").select("usuario").eq("token", token).maybeSingle();
     if (!tk) return json({ error: "Token no válido. Cópialo otra vez desde Fondo." }, 401);
@@ -97,7 +100,7 @@ Deno.serve(async (req) => {
     const muestras = texto.split(/\r?\n/).map((l) => l.split(/[|\t]/).map((x) => x.trim())).filter((p) => p.length >= 3)
       .map(([f, a, b]) => ({ f: fase(f), a: fechaDe(a), b: fechaDe(b) }))
       .filter((m) => m.f && m.a && m.b && +m.b! > +m.a! && +m.b! - +m.a! < 16 * 3600e3) as { f: Fase; a: Date; b: Date }[];
-    if (!muestras.length) return json({ error: "No han llegado muestras de sueño. Revisa el paso 'Buscar muestras de salud' del atajo.", recibido: texto.slice(0, 200) }, 400);
+    if (!muestras.length) return json({ error: "No han llegado muestras de sueño. Revisa el paso 'Buscar muestras de salud' del atajo.", recibido: texto.slice(0, 300), crudo: crudo.slice(0, 600) }, 400);
 
     // La noche = el último bloque de sueño (muestras separadas menos de 2 h), terminado en las últimas 20 h.
     muestras.sort((x, y) => +x.a - +y.a);
