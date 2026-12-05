@@ -74,3 +74,36 @@
   renderHoy = function () { rhAv(); pintaHoy().catch(() => {}); };
   pintaHoy().catch(() => {});
 }
+
+// Sueño al instante: enlace personal para el Atajo de Apple que manda el sueño de Salud en cuanto te despiertas.
+{
+  const SB = window.SUPABASE;
+  const base = () => (window.CONFIG?.SUPABASE_URL || "https://ozzwqkmsaieroqypjzql.supabase.co") + "/functions/v1/salud-atajo?token=";
+  async function miToken(crear) {
+    const { data } = await SB.from("atajo_tokens").select("token").not("token", "like", "prueba%").limit(1);
+    if (data && data[0]) return data[0].token;
+    if (!crear) return null;
+    const t = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { data: ses } = await SB.auth.getSession();
+    const { error } = await SB.from("atajo_tokens").insert({ token: t, usuario: ses?.session?.user?.id });
+    if (error) throw error;
+    return t;
+  }
+  async function pinta(caja) {
+    if (!SB) return;
+    let t = null;
+    try { t = await miToken(false); } catch (_) {}
+    const ultima = (window.NOCHES || []).filter((n) => n.fases).at(-1);
+    caja.innerHTML = `<p class="sm mut">Manda tu sueño desde la app Salud del iPhone en cuanto te despiertas, con fases (profundo, REM, ligero). Gratis, con un Atajo de Apple.</p>
+      ${ultima ? `<p class="sm"><b>✓ Última noche recibida del iPhone: ${ultima.fecha.split("-").reverse().slice(0, 2).join("/")}</b></p>` : ""}
+      <button type="button" class="acc" id="ataCopiar" style="width:100%;margin-top:8px">${t ? "Copiar enlace del atajo" : "Crear y copiar mi enlace del atajo"}</button>
+      <p class="sm" id="ataMsg" style="margin-top:6px"></p>
+      <p class="sm mut" style="margin-top:4px">Este enlace es personal: no lo compartas.</p>`;
+    caja.querySelector("#ataCopiar").onclick = async () => {
+      const m = caja.querySelector("#ataMsg");
+      try { const tk = await miToken(true); await navigator.clipboard.writeText(base() + tk); m.textContent = "Copiado. Pégalo en el paso \"Obtener contenido de URL\" del atajo."; }
+      catch (x) { m.textContent = "No se pudo: " + (x.message || x); }
+    };
+  }
+  window.bloqueAtajo = pinta;
+}
