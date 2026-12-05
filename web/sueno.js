@@ -3,6 +3,55 @@
 // FC media durmiendo, SpO2, tendencia de 14 noches y qué significa para tu entreno de hoy.
 {
   const NO = () => (Array.isArray(window.NOCHES) ? window.NOCHES : []);
+
+  // ---------- Bases y recuperación SOLO con noches reales ----------
+  // Recuperación (cálculo propio, explicado): 50 % VFC frente a tu base (en logaritmo, como hacen HRV4Training y los
+  // estudios de entrenamiento guiado por VFC), 25 % pulso en reposo frente a tu base y 25 % sueño (puntuación del reloj o horas sobre 8).
+  const ln = Math.log;
+  function bases(hasta) {
+    const L = NO().slice(0, hasta == null ? NO().length - 1 : hasta).slice(-60);
+    const v = L.map((n) => n.vfc).filter((x) => x > 0), r = L.map((n) => n.fcr).filter((x) => x > 0), s = L.map((n) => n.sueno).filter((x) => x > 0);
+    const m = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    const sd = (a) => { const mm = m(a); return Math.sqrt(m(a.map((x) => (x - mm) ** 2))); };
+    return {
+      n: L.length,
+      vfcLn: v.length ? m(v.map(ln)) : null, vfcLnSd: v.length > 2 ? Math.max(0.05, sd(v.map(ln))) : 0.1, vfc: v.length ? m(v) : null,
+      fcr: r.length ? m(r) : null, fcrSd: r.length > 2 ? Math.max(2, sd(r)) : 3,
+      sueno7: s.length ? m(s.slice(-7)) : null, sueno: s.length ? m(s) : null,
+    };
+  }
+  function recuperacion(i) {
+    const L = NO();
+    if (i == null) i = L.length - 1;
+    const n = L[i];
+    if (!n) return null;
+    const B = bases(i);
+    if (B.n < 5 || B.vfcLn == null || B.fcr == null || n.vfc == null || n.fcr == null) return null;
+    const cl = (x) => Math.max(0, Math.min(100, x));
+    const zV = (ln(n.vfc) - B.vfcLn) / B.vfcLnSd, zR = (n.fcr - B.fcr) / B.fcrSd;
+    const cV = cl(50 + 25 * zV), cR = cl(50 - 25 * zR), cS = cl(n.puntos != null ? n.puntos : (n.sueno / 8) * 100);
+    return { total: Math.round(0.5 * cV + 0.25 * cR + 0.25 * cS), cV: Math.round(cV), cR: Math.round(cR), cS: Math.round(cS), B, n };
+  }
+  window.recuperacionReal = recuperacion;
+  window.basesReales = bases;
+  if (window.SUPABASE && NO().length) {
+    const recBase = recup;
+    recup = function () { const r = recuperacion(); return r ? r.total : recBase(); };
+    const semBase = semaforo;
+    semaforo = function () {
+      const L = NO();
+      if (L.length < 7) return semBase();
+      const B = bases(), n = L[L.length - 1], sig = [];
+      const v7 = L.slice(-7).map((x) => x.vfc).filter((x) => x > 0);
+      const m7 = v7.length ? v7.map(ln).reduce((a, b) => a + b, 0) / v7.length : null;
+      if (m7 != null && B.vfcLn != null && n.vfc != null && ln(n.vfc) < B.vfcLn - B.vfcLnSd && m7 < B.vfcLn - 0.5 * B.vfcLnSd) sig.push("tu VFC está por debajo de tu rango normal");
+      if (L.slice(-2).every((x) => x.fcr != null && B.fcr != null && x.fcr >= B.fcr + 5)) sig.push("tu pulso en reposo lleva 2 días 5 pulsaciones por encima de lo normal");
+      if (n.sueno < 6 || (B.sueno && n.sueno < 0.75 * B.sueno)) sig.push("has dormido menos de 6 horas");
+      if (EST.dolor) sig.push("nos contaste un dolor");
+      const col = sig.length >= 2 || EST.dolor ? "rojo" : sig.length === 1 ? "amarillo" : "verde";
+      return { col, sig, m7, m60: B.vfcLn, sd: B.vfcLnSd, r60: B.fcr, s60: B.sueno };
+    };
+  }
   const media = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   const de = (a) => { const m = media(a); return a.length > 2 ? Math.sqrt(media(a.map((v) => (v - m) ** 2))) : null; };
   const fh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
@@ -89,6 +138,7 @@
           ${fila("🛏️", "Puntuación de sueño", val, col, n.puntos != null ? n.puntos : "—")}
           ${n.calidad ? fila("⭐", "Calidad según tu reloj", CALIDAD[n.calidad] || "", n.calidad <= 2 ? "#2ea865" : n.calidad === 3 ? "#f2a900" : "#e0401c", n.calidad + " / 4") : ""}
         </div>
+        ${(() => { const R = recuperacion(idx); return R ? `<h3>Recuperación</h3><div class="sp-card"><div class="sp-rec"><b>${R.total} %</b><span>VFC ${R.cV} · pulso en reposo ${R.cR} · sueño ${R.cS}</span></div><p class="sm mut" style="margin-top:6px">Cálculo propio de Fondo con tus datos reales: 50 % tu VFC frente a tu base, 25 % tu pulso en reposo frente a tu base y 25 % tu sueño. Base: tus ${R.B.n} noches anteriores. Cada app calcula su recuperación a su manera, así que el porcentaje no tiene por qué coincidir con otras.</p></div>` : `<h3>Recuperación</h3><div class="sp-card"><p class="sm mut">Necesito al menos 5 noches anteriores con VFC y pulso en reposo para calcularla bien.</p></div>`; })()}
         <h3>Métricas de salud</h3>
         <div class="sp-lista">
           ${fila("❤️", "FC en reposo", eF[0] + (rF.m ? ` · normal ${Math.round(rF.m)}` : ""), eF[1], n.fcr != null ? n.fcr + " ppm" : "—")}
@@ -121,4 +171,5 @@
     abrir();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pag.classList.contains("on")) cerrar(); });
+  try { renderAll(); } catch (_) {}
 }

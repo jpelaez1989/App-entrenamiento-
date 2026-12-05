@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fondo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light only">
 <title>Fondo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,7 +317,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP = "2026-12-05b";
+window.VERSION_APP = "2026-12-05c";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -340,8 +346,8 @@ window.VERSION_APP = "2026-12-05b";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-05b"></script>
-<script type="module" src="datos-reales.js?v=2026-12-05b"></script>
+<script src="config.js?v=2026-12-05c"></script>
+<script type="module" src="datos-reales.js?v=2026-12-05c"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);

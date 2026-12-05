@@ -52,15 +52,17 @@
     }
     try {
       const n = NOCHE(), r = recup(), c = carga(), L = c.ctl.length - 1;
-      const sMedia = media(SUENO60.slice(-8, -1)), hMedia = HRV_BASE, rMedia = RHR_BASE;
+      const BR = window.basesReales && window.NOCHES && window.NOCHES.length ? window.basesReales() : null;
+      const sMedia = BR && BR.sueno7 ? BR.sueno7 : media(SUENO60.slice(-8, -1)), hMedia = BR && BR.vfc ? BR.vfc : HRV_BASE, rMedia = BR && BR.fcr ? BR.fcr : RHR_BASE;
       const fh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}`; };
-      const pSueno = Math.min(1, n.sueno / 8);
+      const ultN = window.NOCHES && window.NOCHES.length ? window.NOCHES[window.NOCHES.length - 1] : null, conPuntos = ultN && ultN.puntos != null;
+      const pSueno = conPuntos ? ultN.puntos / 100 : Math.min(1, n.sueno / 8);
       const colRec = r >= 67 ? "#2ea865" : r >= 34 ? "#f2a900" : "#e0401c";
       const SI = window.SALUD_INFO;
       const fNoche = SI && SI.ultima ? (() => { const d = parseIso(SI.ultima); return DIASL[dow(d)] + " " + d.getDate(); })() : "";
       const cab = SI ? (SI.hoy ? `<p class="sm mut saludFecha">Datos de tu noche (del ${fNoche} a hoy) · toca para ver el detalle</p>` : `<div class="alert calm saludFecha" style="margin-bottom:10px"><p class="sm"><b>La noche de hoy aún no ha llegado.</b> Lo último que tengo es la noche del ${esc(fNoche)}. Sincroniza el reloj con la app de Suunto; intervals.icu lo recibe y yo lo miro cada 15 minutos.</p><button class="link" id="syncAhora">Actualizar ahora</button></div>`) : "";
       salud.innerHTML = cab + `
-        <div class="lista"><div class="anillos">${anillo(pSueno, "#3b82f6", Math.round(pSueno * 100) + "%", "Sueño (de 8 h)")}<span class="sep"></span>${anillo(r / 100, colRec, r + "%", "Recuperación")}</div></div>
+        <div class="lista"><div class="anillos">${anillo(pSueno, "#3b82f6", Math.round(pSueno * 100) + (conPuntos ? "" : "%"), conPuntos ? "Puntuación de sueño" : "Sueño (de 8 h)")}<span class="sep"></span>${anillo(r / 100, colRec, r + "%", "Recuperación")}</div></div>
         <div class="lista" style="margin-top:12px">
           ${fila("🌙", "Horas dormidas", fh(n.sueno), "", tend(n.sueno, sMedia, true, 0.25), `media 7 días ${fh(sMedia)}`)}
           ${fila("❤️", "FC en reposo", Math.round(n.rhr), "ppm", tend(n.rhr, rMedia, false, 1.5), `normal ${Math.round(rMedia)}`)}

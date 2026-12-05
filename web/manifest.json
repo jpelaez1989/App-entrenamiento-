@@ -1,0 +1,13 @@
+{
+  "name": "Fondo · tu entrenador",
+  "short_name": "Fondo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f3f6",
+  "theme_color": "#f3f3f6",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

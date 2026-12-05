@@ -315,3 +315,4 @@ html.conSueno, html.conSueno body { overflow: hidden; }
 #suenoPag .sp-card { background: #fff; border-radius: 18px; padding: 14px 16px; }
 #suenoPag .sp-gt { display: block; font-size: 13px; color: var(--mut); margin: 6px 0 2px; }
 #suenoPag .sp-link { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--acc, #ff5a1f); text-decoration: none; }
+#suenoPag .sp-rec { display: flex; align-items: baseline; gap: 12px; } #suenoPag .sp-rec b { font: 800 40px "Barlow Condensed", system-ui; } #suenoPag .sp-rec span { color: var(--mut); font-size: 13px; }

@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js", "avisos.js"] : [])];
     const v = window.VERSION_APP || Date.now();
     const s0 = document.getElementById("app-principal").textContent;
     let linea = s0.split("\n").length;
@@ -112,8 +112,10 @@ function serie60(filas, campo, transformar = (x) => x) {
     if (v != null) ultimo = v;
     out.push(v ?? ultimo);
   }
-  const primero = out.find((v) => v != null);
-  return out.map((v) => v ?? primero);
+  // Antes de la primera noche real no hay datos: se rellena con TU media real (nunca con un valor suelto).
+  const reales = [...porFecha.values()];
+  const mediaReal = reales.reduce((a, b) => a + b, 0) / reales.length;
+  return out.map((v) => v ?? mediaReal);
 }
 
 /** Entrenador con IA a través de la función "entrenador". Misma forma que usa el prototipo:
