@@ -70,14 +70,44 @@ function pantallaAcceso(supabase, mensaje = "") {
         style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #ccc;border-radius:10px;font:inherit">
       <button style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600;cursor:pointer">Enviar enlace</button>
       <p class="estado" style="margin-top:12px;color:#666">${mensaje}</p>
-    </form>`;
+    </form>
+    <div style="max-width:360px;width:100%;font:15px/1.5 system-ui;margin-top:18px;border-top:1px solid #ddd;padding-top:16px">
+      <b>¿Ya tienes la sesión abierta en Safari?</b>
+      <p style="margin:4px 0 10px;color:#666">En Safari, ve a Chat › ruedecita › <b>Copiar acceso para el icono</b>. Vuelve aquí y pulsa:</p>
+      <button type="button" class="pegar" style="width:100%;padding:12px;border:1px solid #111;border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:600;cursor:pointer">Pegar acceso y entrar</button>
+      <p style="margin:14px 0 6px;color:#666">O escribe el código de 6 cifras del correo, si te ha llegado uno:</p>
+      <div style="display:flex;gap:8px"><input class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="flex:1;min-width:0;box-sizing:border-box;padding:12px 14px;border:1px solid #ccc;border-radius:10px;font:inherit;letter-spacing:.2em">
+      <button type="button" class="verif" style="padding:12px 16px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600">Entrar</button></div>
+      <p class="estado2" style="margin-top:10px;color:#666"></p>
+    </div>`;
+  const correo = () => d.querySelector("input[type=email]").value.trim();
   d.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
-    const email = d.querySelector("input").value.trim();
+    const email = correo();
     const est = d.querySelector(".estado");
     est.textContent = "Enviando…";
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-    est.textContent = error ? "No se pudo enviar: " + error.message : "Listo. Abre el enlace que te ha llegado al correo desde este mismo móvil.";
+    est.textContent = error ? (/rate limit/i.test(error.message) ? "Se han mandado demasiados correos seguidos. Espera una hora o usa \"Pegar acceso\" desde Safari." : "No se pudo enviar: " + error.message) : "Listo. Si te llega un código, escríbelo abajo. Si solo trae enlace, ábrelo en Safari y luego usa \"Pegar acceso\".";
+  };
+  const est2 = d.querySelector(".estado2");
+  d.querySelector(".pegar").onclick = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (!/^fondo:/.test(t)) { est2.textContent = "No encuentro el acceso copiado. Cópialo primero desde Safari."; return; }
+      est2.textContent = "Entrando…";
+      const { error } = await supabase.auth.refreshSession({ refresh_token: t.slice(6) });
+      if (error) { est2.textContent = "Ese acceso ya no vale. Cópialo otra vez desde Safari."; return; }
+      navigator.clipboard.writeText("").catch(() => {});
+      location.reload();
+    } catch (_) { est2.textContent = "El iPhone no ha dejado pegar. Prueba otra vez y pulsa Permitir."; }
+  };
+  d.querySelector(".verif").onclick = async () => {
+    const token = d.querySelector(".codigo").value.replace(/\D/g, ""), email = correo();
+    if (!email || token.length < 6) { est2.textContent = "Escribe tu correo arriba y el código del email."; return; }
+    est2.textContent = "Comprobando…";
+    const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+    if (error) { est2.textContent = "Código no válido o caducado."; return; }
+    location.reload();
   };
   document.body.appendChild(d);
 }
