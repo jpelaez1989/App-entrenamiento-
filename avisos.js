@@ -43,7 +43,7 @@
     if (!caja.innerHTML) caja.innerHTML = `<p class="sm mut">Comprobando los avisos de este móvil…</p>`;
     const e = await estado();
     const T = {
-      instalar: `<p class="sm">Para recibir avisos en el iPhone, primero añade Fondo a tu pantalla de inicio: en Safari pulsa <b>Compartir</b> (el cuadrado con la flecha) y luego <b>Añadir a pantalla de inicio</b>. Abre Fondo desde ese icono y vuelve aquí.</p>`,
+      instalar: `<p class="sm">Para recibir avisos en el iPhone, primero añade Fondo a tu pantalla de inicio: en Safari pulsa <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>. El icono tiene su propia sesión: antes de abrirlo, pulsa este botón y luego en el icono usa <b>Pegar acceso y entrar</b>.</p><button type="button" class="acc" id="avCopiar" style="width:100%;margin-top:8px">Copiar acceso para el icono</button>`,
       no: `<p class="sm">Este navegador no admite avisos. En iPhone hace falta iOS 16.4 o más nuevo y abrir Fondo desde el icono de la pantalla de inicio.</p>`,
       bloqueado: `<p class="sm">Los avisos están bloqueados. Actívalos en Ajustes del iPhone › Notificaciones › Fondo.</p>`,
       apagado: `<p class="sm mut">Cada mañana, en cuanto llegue tu noche del reloj, Noa te avisa con tu entreno de hoy adaptado.</p><button type="button" class="acc" id="avOn" style="width:100%;margin-top:8px">Activar avisos de la mañana</button>`,
@@ -51,6 +51,7 @@
     };
     caja.innerHTML = T[e] + `<p class="sm" id="avMsg" style="margin-top:6px"></p>`;
     const msg = (t) => { const m = caja.querySelector("#avMsg"); if (m) m.textContent = t; };
+    caja.querySelector("#avCopiar")?.addEventListener("click", async () => { try { const { data } = await SB.auth.getSession(); const rt = data?.session?.refresh_token; if (!rt) { msg("No hay sesión abierta aquí."); return; } await navigator.clipboard.writeText("fondo:" + rt); msg("Copiado. Abre Fondo desde el icono y pulsa Pegar acceso y entrar. Después Safari puede pedirte entrar otra vez: es normal."); } catch (x) { msg("No se pudo copiar: " + (x.message || x)); } });
     caja.querySelector("#avOn")?.addEventListener("click", async (ev) => { ev.target.disabled = true; msg("Activando…"); try { await activar(); pintaBloque(caja); } catch (x) { msg(String(x.message || x)); ev.target.disabled = false; } });
     caja.querySelector("#avPrueba")?.addEventListener("click", async () => { msg("Enviando…"); const { data } = await SB.functions.invoke("avisos", { body: { prueba: true } }); msg(data?.enviados ? "Enviado: te debería llegar en unos segundos." : "No se pudo enviar."); });
     caja.querySelector("#avOff")?.addEventListener("click", async () => { await desactivar(); pintaBloque(caja); });
