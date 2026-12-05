@@ -21,7 +21,7 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js"] : [])];
+    const ficheros = ["diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js"] : [])];
     const v = window.VERSION_APP || Date.now();
     const s0 = document.getElementById("app-principal").textContent;
     let linea = s0.split("\n").length;
@@ -42,6 +42,14 @@ async function arrancar() {
   n.textContent = s.textContent.replace(/\}\s*$/, "\n" + extra + "\nwindow.APP_OK = true;\n}\n");
   document.body.appendChild(n);
 }
+
+// ¿Ha llegado ya la noche de hoy? Suunto la guarda en intervals.icu con la fecha del día en que te acostaste,
+// así que vale la fila de hoy o la de ayer si se actualizó hoy.
+window.nocheDeHoy = (filas) => {
+  const hoyS = isoLocal(new Date()), ayerS = isoLocal(new Date(Date.now() - 864e5));
+  const medianoche = new Date(); medianoche.setHours(0, 0, 0, 0);
+  return filas.find((f) => f.sueno_s > 0 && (f.fecha === hoyS || (f.fecha === ayerS && f.act && new Date(f.act) >= medianoche))) || null;
+};
 
 // Botón "Actualizar ahora": fuerza la sincronización con intervals.icu y recarga.
 window.sincronizarAhora = () => { sessionStorage.setItem("fondo.forzarSync", "1"); location.reload(); };
@@ -268,8 +276,9 @@ async function cargar() {
     // Por la mañana, mientras no llegue la noche de hoy, se vuelve a mirar cada 15 minutos.
     let faltaNoche = false;
     try {
-      const { data: nocheHoy } = await supabase.from("bienestar").select("fecha").eq("fecha", isoLocal(new Date())).not("sueno_s", "is", null).maybeSingle();
-      faltaNoche = !nocheHoy;
+      const ayer = new Date(Date.now() - 864e5);
+      const { data: ult } = await supabase.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", isoLocal(ayer)).order("fecha");
+      faltaNoche = !window.nocheDeHoy(ult || []);
     } catch (_) {}
     const forzar = sessionStorage.getItem("fondo.forzarSync") === "1";
     sessionStorage.removeItem("fondo.forzarSync");
@@ -286,7 +295,7 @@ async function cargar() {
     desde.setDate(desde.getDate() - 120);
     const [{ data: acts, error: e1 }, { data: bien, error: e2 }] = await Promise.all([
       supabase.from("actividades").select("fecha,deporte,nombre,tiempo_mov_s,distancia_m,desnivel_m,carga,datos").gte("fecha", isoLocal(desde)).order("fecha"),
-      supabase.from("bienestar").select("fecha,sueno_s,vfc_rmssd,fc_reposo").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5))).order("fecha"),
+      supabase.from("bienestar").select("fecha,sueno_s,vfc_rmssd,fc_reposo,sueno_puntuacion,sueno_calidad,fc_dormido:datos->avgSleepingHR,spo2:datos->spO2,pasos:datos->steps,act:datos->>updated").gte("fecha", isoLocal(new Date(Date.now() - 60 * 864e5))).order("fecha"),
     ]);
     if (e1 || e2) throw e1 || e2;
 
@@ -320,9 +329,10 @@ async function cargar() {
     const faltan = [!w.s && "sueño", !w.h && "VFC", !w.r && "pulso en reposo"].filter(Boolean);
     // Sin al menos 7 noches reales, la app no enseña datos de salud (nada simulado).
     window.SIN_SALUD = faltan;
-    const conSueno = bien.filter((f) => f.sueno_s > 0 || f.vfc_rmssd != null);
-    const ultimaReal = conSueno.at(-1)?.fecha || null;
-    window.SALUD_INFO = { ultima: ultimaReal, hoy: ultimaReal === isoLocal(new Date()), sincronizado: new Date() };
+    const conSueno = bien.filter((f) => f.sueno_s > 0 && f.sueno_s <= 14 * 3600);
+    const nh = window.nocheDeHoy(bien);
+    window.NOCHES = conSueno.map((f) => ({ fecha: f.fecha, sueno: f.sueno_s / 3600, puntos: f.sueno_puntuacion, calidad: f.sueno_calidad, vfc: f.vfc_rmssd != null ? +f.vfc_rmssd : null, fcr: f.fc_reposo, fcDormido: f.fc_dormido != null ? +f.fc_dormido : null, spo2: f.spo2 != null ? +f.spo2 : null, pasos: f.pasos != null ? +f.pasos : null, act: f.act }));
+    window.SALUD_INFO = { ultima: (nh || conSueno.at(-1))?.fecha || null, hoy: !!nh, sincronizado: new Date() };
 
     const NOMBRES = { run: "Carrera", bike: "Bici", swim: "Natación", str: "Fuerza" };
     const recientes = ACTS.slice(-5).map((a) => ({ t: new Date(a.f + "T12:00").getTime(), txt: `${NOMBRES[a.sp]} ${Math.round(a.min)} min · ${a.km.toFixed(1).replace(".", ",")} km` }));

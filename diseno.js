@@ -58,7 +58,7 @@
       const colRec = r >= 67 ? "#2ea865" : r >= 34 ? "#f2a900" : "#e0401c";
       const SI = window.SALUD_INFO;
       const fNoche = SI && SI.ultima ? (() => { const d = parseIso(SI.ultima); return DIASL[dow(d)] + " " + d.getDate(); })() : "";
-      const cab = SI ? (SI.hoy ? `<p class="sm mut saludFecha">Datos de la noche de hoy · ${fNoche}</p>` : `<div class="alert calm saludFecha" style="margin-bottom:10px"><p class="sm"><b>La noche de hoy aún no ha llegado.</b> Lo último que tengo es la del ${esc(fNoche)}. Sincroniza el reloj con la app de Suunto; intervals.icu lo recibe y yo lo miro cada 15 minutos.</p><button class="link" id="syncAhora">Actualizar ahora</button></div>`) : "";
+      const cab = SI ? (SI.hoy ? `<p class="sm mut saludFecha">Datos de tu noche (del ${fNoche} a hoy) · toca para ver el detalle</p>` : `<div class="alert calm saludFecha" style="margin-bottom:10px"><p class="sm"><b>La noche de hoy aún no ha llegado.</b> Lo último que tengo es la noche del ${esc(fNoche)}. Sincroniza el reloj con la app de Suunto; intervals.icu lo recibe y yo lo miro cada 15 minutos.</p><button class="link" id="syncAhora">Actualizar ahora</button></div>`) : "";
       salud.innerHTML = cab + `
         <div class="lista"><div class="anillos">${anillo(pSueno, "#3b82f6", Math.round(pSueno * 100) + "%", "Sueño (de 8 h)")}<span class="sep"></span>${anillo(r / 100, colRec, r + "%", "Recuperación")}</div></div>
         <div class="lista" style="margin-top:12px">

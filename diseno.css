@@ -286,3 +286,32 @@ html:has(#v-chat.on), html:has(#v-chat.on) body { overflow: hidden; overscroll-b
 #parteManana b { display: block; }
 #parteManana small { display: block; color: var(--mut); font-size: 13.5px; margin-top: 2px; }
 #parteManana em { display: block; font-style: normal; font-weight: 700; color: var(--acc, #ff5a1f); margin-top: 6px; font-size: 14px; }
+
+/* ---------- Detalle del sueño (sueno.js) ---------- */
+#saludHoy { cursor: pointer; }
+#suenoPag { position: fixed; inset: 0; z-index: 80; background: var(--bg, #f3f3f6); overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateX(100%); transition: transform .25s ease; visibility: hidden; }
+#suenoPag.on { transform: none; visibility: visible; }
+html.conSueno, html.conSueno body { overflow: hidden; }
+#suenoPag .sp-cab { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: color-mix(in srgb, var(--bg, #f3f3f6) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#suenoPag .sp-atras, #suenoPag .sp-fecha button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: #fff !important; color: var(--ink) !important; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+#suenoPag .sp-fecha { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 22px; padding: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+#suenoPag .sp-fecha button { box-shadow: none; }
+#suenoPag .sp-fecha button:disabled { opacity: .25; }
+#suenoPag .sp-fecha b { font: 700 20px "Barlow Condensed", system-ui; }
+#suenoPag .sp-cuerpo { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+#suenoPag .sp-anillo { position: relative; display: grid; place-items: center; margin: 8px 0 0; }
+#suenoPag .sp-num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+#suenoPag .sp-num b { font: 800 56px/1 "Barlow Condensed", system-ui; }
+#suenoPag .sp-num small { color: var(--mut); font-size: 12px; }
+#suenoPag .sp-noche { text-align: center; color: var(--mut); font-size: 13px; margin: 6px 0 0; }
+#suenoPag h3 { margin: 22px 2px 8px; font-size: 18px; }
+#suenoPag .sp-lista { display: flex; flex-direction: column; gap: 8px; }
+#suenoPag .sp-fila { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 14px 16px; }
+#suenoPag .sp-ic { font-size: 22px; width: 28px; text-align: center; }
+#suenoPag .sp-t { flex: 1; min-width: 0; }
+#suenoPag .sp-t b { display: block; font-size: 16px; }
+#suenoPag .sp-t small { display: block; font-size: 13px; font-weight: 600; margin-top: 2px; }
+#suenoPag .sp-v { font: 700 24px "Barlow Condensed", system-ui; white-space: nowrap; }
+#suenoPag .sp-card { background: #fff; border-radius: 18px; padding: 14px 16px; }
+#suenoPag .sp-gt { display: block; font-size: 13px; color: var(--mut); margin: 6px 0 2px; }
+#suenoPag .sp-link { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--acc, #ff5a1f); text-decoration: none; }

@@ -265,8 +265,9 @@ ${ctxN()}`;
       if (document.hidden || new Date().getHours() >= 13) return;
       try {
         await SB.functions.invoke("sincronizar-intervals", { body: { dias: 3 } });
-        const d = new Date(), f = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-        const { data } = await SB.from("bienestar").select("fecha").eq("fecha", f).not("sueno_s", "is", null).maybeSingle();
+                const ay = new Date(Date.now() - 864e5), fa = ay.getFullYear() + "-" + String(ay.getMonth() + 1).padStart(2, "0") + "-" + String(ay.getDate()).padStart(2, "0");
+        const { data: filas } = await SB.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", fa).order("fecha");
+        const data = window.nocheDeHoy?.(filas || []);
         const escribiendo = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
         if (data && !escribiendo) location.reload();
       } catch (_) {}
