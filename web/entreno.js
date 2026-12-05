@@ -140,7 +140,8 @@
     if (!window.materialPara) return "";
     const L = window.materialPara(s) || [];
     if (!L.length) return "";
-    return `<div class="fbloque"><h3>Material</h3><div class="matSes">${L.map((x) => `<span class="tag ${x.ob ? "rec" : ""}">${esc(x.m)} · ${x.ob ? "obligatorio" : "opcional"}${x.x ? " · " + esc(x.x) : ""}</span>`).join("")}</div></div>`;
+    const ic = (m) => /zapat|tomir|speedgoat|zapatilla/i.test(m) ? "zapatilla" : /bici|rodillo/i.test(m) ? "bici" : /bast/i.test(m) ? "senderismo" : /neopreno|aletas|palas|pull/i.test(m) ? "natacion" : /banda|mancuerna|kettle/i.test(m) ? "fuerza" : "mochila";
+    return `<div class="fbloque"><h3>Material recomendado</h3><div class="matLista">${L.map((x) => `<div class="matFila">${ICOB(ic(x.m))}<span><b>${esc(x.m)}</b><em class="${x.ob ? "rec" : ""}">${x.ob ? "Recomendado" : "Si te apetece"}</em>${x.x ? `<small>${esc(x.x)}</small>` : ""}</span></div>`).join("")}</div></div>`;
   }
 
   function durante(min, s) {

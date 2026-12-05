@@ -318,7 +318,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP="2026-12-05o";
+window.VERSION_APP="2026-12-05q";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -352,8 +352,8 @@ window.VERSION_APP="2026-12-05o";
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") mirarVersion(); });
 })();
 </script>
-<script src="config.js?v=2026-12-05o"></script>
-<script type="module" src="datos-reales.js?v=2026-12-05o"></script>
+<script src="config.js?v=2026-12-05q"></script>
+<script type="module" src="datos-reales.js?v=2026-12-05q"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
@@ -728,8 +728,8 @@ Plan de la semana (0=lunes…6=domingo):
 ${out.map((s,i)=>`${i}: ${s.sp==='rest'?'descanso':`${SPORTN[s.sp]} · ${s.n} · ${s.min} min · ${s.z}`}${i<dow(hoy)?' (pasado)':''}`).join('\n')}
 Reglas: si lo que cuenta pide cambiar entrenos (cansancio, mal sueño, dolor, poco tiempo, viaje, enfermedad), usa cambiar_sesion una vez por cada día que cambies (hoy o días futuros) y luego explica. Con dolor: quita impacto, ofrece alternativas y recomienda fisioterapeuta si dura más de 2-3 días o es fuerte. Nunca diagnostiques. Si está bien, no cambies nada.`}
 const TOOL_RESP={name:'registrar_respuestas',description:'Guarda lo que el atleta responde a tus preguntas de la mañana (momento manana) o de después de entrenar (momento post). Rellena solo lo que haya dicho.',inputSchema:{type:'object',properties:{momento:{type:'string',enum:['manana','post']},energia:{type:'integer',minimum:1,maximum:5},agujetas:{type:'integer',minimum:1,maximum:5},estres:{type:'integer',minimum:1,maximum:5},motivacion:{type:'integer',minimum:1,maximum:5},sintomas_ciclo:{type:'integer',minimum:0,maximum:5},rpe:{type:'integer',minimum:1,maximum:10},sensaciones:{type:'string'},molestia:{type:'string'},nota:{type:'string'}},required:['momento']}};
-async function chequeoEntrenador(){if(!window.SAMPLE_REAL||window.ENTREVISTA_PENDIENTE||P.entrevista!=='hecha')return;const k=iso(hoy),E=store.get('chequeos',{});let tipo=null,detalle='',clave='';
- const SI=window.SALUD_INFO,esperaNoche=SI&&!SI.hoy&&new Date().getHours()<12;if(E.manana!==k&&!esperaNoche)tipo='manana';else if(E.manana!==k)return;else{const ult=allActs().filter(a=>a.f>=addD(hoy,-1)).pop();if(ult){clave=iso(ult.f)+'|'+Math.round(ult.min);if(E.post!==clave){tipo='post';detalle=`${SPORTN[ult.sp]} de ${fmtMin(ult.min)}, ${dec(ult.km)} km y ${ult.up} m de desnivel${ult.nombre?' ("'+ult.nombre+'")':''}`}}}
+async function chequeoEntrenador(){if(!window.SAMPLE_REAL||window.ENTREVISTA_PENDIENTE||P.entrevista!=='hecha')return;const k=iso(hoy),E=store.get('chequeos',{});let ult=null,tipo=null,detalle='',clave='';
+ const SI=window.SALUD_INFO,esperaNoche=SI&&!SI.hoy&&new Date().getHours()<12;if(E.manana!==k&&!esperaNoche)tipo='manana';else if(E.manana!==k)return;else{ult=allActs().filter(a=>a.f>=addD(hoy,-1)).pop();if(ult){clave=iso(ult.f)+'|'+Math.round(ult.min);if(E.post!==clave){tipo='post';detalle=`${SPORTN[ult.sp]} de ${fmtMin(ult.min)}, ${dec(ult.km)} km y ${ult.up} m de desnivel${ult.nombre?' ("'+ult.nombre+'")':''}`}}}
  if(!tipo)return;const pedido=tipo==='manana'?'INICIO DEL DÍA: PARTE DE LA MAÑANA. Escribe tú primero, como su entrenador: saluda por su nombre; '+(SI&&!SI.hoy?'los datos de esta noche aún no han llegado de su reloj: díselo y pregúntale cómo ha dormido':'en una frase, cómo ha dormido y su recuperación con los datos de esta noche comparados con su media')+'; después dale el ENTRENO DE HOY ADAPTADO: si los datos y el semáforo dicen que está bien, confirma la sesión; si no, propón una variante concreta (más corta, más suave o cambio de día) explicando el motivo, pero sin aplicarla todavía. Termina preguntándole si quiere variar algo y hazle 2 o 3 preguntas cortas (energía de 1 a 5, agujetas o molestias, estrés'+(P.sexo==='m'?', y si registra el ciclo, síntomas de 0 a 5':'')+'). Si después te pide cambiar el entreno, usa cambiar_sesion.':(window.analisisEntreno?window.analisisEntreno(ult):'DESPUÉS DEL ENTRENO. Acaba de terminar: '+detalle+'. Escribe tú primero: comenta en una frase algo concreto de lo que ha hecho y hazle 2 o 3 preguntas (esfuerzo percibido de 1 a 10, sensaciones y si ha notado alguna molestia).');
  try{const r=await SAMPLE([{role:'user',content:contexto()+'\n\n'+pedido}],tipo==='post'?{pro:true}:{});if(!r.text)return;CHAT.push({role:'assistant',content:r.text});CHAT=CHAT.slice(-30);store.set('chat',CHAT);if(tipo==='manana'){E.manana=k;store.set('parteTxt',{k,t:r.text});}else E.post=clave;store.set('chequeos',E);renderAll()}catch(e){}}
 const TOOL={name:'cambiar_sesion',description:'Cambia la sesión de un día de esta semana.',inputSchema:{type:'object',properties:{dia:{type:'integer',description:'0=lunes … 6=domingo'},deporte:{type:'string',enum:['run','bike','swim','str','rest']},nombre:{type:'string'},minutos:{type:'integer'},zona:{type:'string'},motivo:{type:'string'}},required:['dia','deporte','nombre','minutos','motivo']}};
