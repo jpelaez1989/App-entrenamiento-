@@ -111,8 +111,8 @@
     if (!n && !noches) return `<div class="alert"><p class="sm"><b>Aún no llegan datos de tu reloj.</b> Conecta tu reloj a intervals.icu (Suunto, Garmin, Coros, Polar…) y activa la importación de entrenos y de sueño. Puedes seguir y hablar con el entrenador; cuando lleguen los datos, los usará.</p></div>`;
     const ult = D.acts.slice(-1)[0];
     return `<div class="lista">
-      <div class="fila"><span class="ic">🏃</span><span><b>${n} entrenos</b><br><span class="sm mut">${ult ? "el último el " + ult.f : ""} · vía intervals.icu</span></span><span></span><span class="ten bien">✓</span></div>
-      <div class="fila"><span class="ic">🌙</span><span><b>Sueño, VFC y pulso en reposo</b><br><span class="sm mut">${noches ? "llegan cada noche" : "todavía no hay 7 noches"}</span></span><span></span><span class="ten ${noches ? "bien" : "mal"}">${noches ? "✓" : "–"}</span></div>
+      <div class="fila"><span class="ic">${ICOB("carrera")}</span><span><b>${n} entrenos</b><br><span class="sm mut">${ult ? "el último el " + ult.f : ""} · vía intervals.icu</span></span><span></span><span class="ten bien">✓</span></div>
+      <div class="fila"><span class="ic">${ICOB("luna")}</span><span><b>Sueño, VFC y pulso en reposo</b><br><span class="sm mut">${noches ? "llegan cada noche" : "todavía no hay 7 noches"}</span></span><span></span><span class="ten ${noches ? "bien" : "mal"}">${noches ? "✓" : "–"}</span></div>
     </div><p class="sm mut" style="margin-top:12px">Con esto y lo que acabas de contarme, tu entrenador ya sabe de dónde partes. Ahora te hará una entrevista para conocerte a fondo y después construirá tu plan.</p>`;
   }
 
@@ -137,7 +137,7 @@
       <label class="f">Tienes a mano</label><div class="chips">${ACCESO.map(([kk, n]) => chip("acc", kk, n, Q.acceso.includes(kk))).join("")}</div>`;
     if (ps === "carreras") b = `
       <p class="mut" style="margin-bottom:10px;${R.nueva ? "display:none" : ""}">Pon las carreras que ya tengas con sus km y desnivel exactos. El entrenador las buscará en internet para comprobar los datos oficiales. Si aún no lo tienes claro, puedes añadirlas después.</p>
-      ${Q.carreras.length ? `<div class="lista">${Q.carreras.map((c, i) => `<div class="fila"><span class="ic">🏁</span><span><b>${esc(c.nombre)}</b><br><span class="sm mut">${esc(DEP[c.dep].n)} · ${esc(distTxt(c))} · ${esc(c.fecha)} · ${c.prio}</span></span><span></span><button type="button" class="link" data-quitar="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>` : ""}
+      ${Q.carreras.length ? `<div class="lista">${Q.carreras.map((c, i) => `<div class="fila"><span class="ic">${ICOB("meta")}</span><span><b>${esc(c.nombre)}</b><br><span class="sm mut">${esc(DEP[c.dep].n)} · ${esc(distTxt(c))} · ${esc(c.fecha)} · ${c.prio}</span></span><span></span><button type="button" class="link" data-quitar="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>` : ""}
       ${R.nueva ? formCarrera() : `<button type="button" class="ghost" id="rcNueva" style="width:100%;margin-top:12px">+ Añadir una carrera</button>`}`;
     if (ps === "reloj") b = fuentes();
     const ult = ps === "reloj";

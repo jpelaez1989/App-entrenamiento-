@@ -134,17 +134,17 @@
         <p class="sp-noche">Noche del ${DIASL[dow(dAnt)]} ${dAnt.getDate()} al ${DIASL[dow(d)]} ${d.getDate()}</p>
         <h3>Resumen</h3>
         <div class="sp-lista">
-          ${fila("🕑", "Sueño total", s7 ? `media de 7 noches ${fh(s7)}` : "", "var(--mut)", fh(n.sueno))}
-          ${fila("🛏️", "Puntuación de sueño", val, col, n.puntos != null ? n.puntos : "—")}
-          ${n.calidad ? fila("⭐", "Calidad según tu reloj", CALIDAD[n.calidad] || "", n.calidad <= 2 ? "#2ea865" : n.calidad === 3 ? "#f2a900" : "#e0401c", n.calidad + " / 4") : ""}
+          ${fila(ICOB("hora"), "Sueño total", s7 ? `media de 7 noches ${fh(s7)}` : "", "var(--mut)", fh(n.sueno))}
+          ${fila(ICOB("cama"), "Puntuación de sueño", val, col, n.puntos != null ? n.puntos : "—")}
+          ${n.calidad ? fila(ICOB("estrella"), "Calidad según tu reloj", CALIDAD[n.calidad] || "", n.calidad <= 2 ? "#2ea865" : n.calidad === 3 ? "#f2a900" : "#e0401c", n.calidad + " / 4") : ""}
         </div>
         ${(() => { const R = recuperacion(idx); return R ? `<h3>Recuperación</h3><div class="sp-card"><div class="sp-rec"><b>${R.total} %</b><span>VFC ${R.cV} · pulso en reposo ${R.cR} · sueño ${R.cS}</span></div><p class="sm mut" style="margin-top:6px">Cálculo propio de Fondo con tus datos reales: 50 % tu VFC frente a tu base, 25 % tu pulso en reposo frente a tu base y 25 % tu sueño. Base: tus ${R.B.n} noches anteriores. Cada app calcula su recuperación a su manera, así que el porcentaje no tiene por qué coincidir con otras.</p></div>` : `<h3>Recuperación</h3><div class="sp-card"><p class="sm mut">Necesito al menos 5 noches anteriores con VFC y pulso en reposo para calcularla bien.</p></div>`; })()}
         <h3>Métricas de salud</h3>
         <div class="sp-lista">
-          ${fila("❤️", "FC en reposo", eF[0] + (rF.m ? ` · normal ${Math.round(rF.m)}` : ""), eF[1], n.fcr != null ? n.fcr + " ppm" : "—")}
-          ${fila("〰️", "VFC (variabilidad)", eV[0] + (rV.m ? ` · normal ${Math.round(rV.m)}` : ""), eV[1], n.vfc != null ? Math.round(n.vfc) + " ms" : "—")}
-          ${n.fcDormido != null ? fila("💤", "FC media durmiendo", eD[0] + (rD.m ? ` · normal ${Math.round(rD.m)}` : ""), eD[1], Math.round(n.fcDormido) + " ppm") : ""}
-          ${n.spo2 != null ? fila("🫁", "Oxígeno en sangre (SpO2)", n.spo2 >= 95 ? "Normal" : n.spo2 >= 92 ? "Algo bajo" : "Bajo: si se repite, consúltalo", n.spo2 >= 95 ? "#2ea865" : "#f2a900", Math.round(n.spo2) + " %") : ""}
+          ${fila(ICOB("corazon"), "FC en reposo", eF[0] + (rF.m ? ` · normal ${Math.round(rF.m)}` : ""), eF[1], n.fcr != null ? n.fcr + " ppm" : "—")}
+          ${fila(ICOB("vfc"), "VFC (variabilidad)", eV[0] + (rV.m ? ` · normal ${Math.round(rV.m)}` : ""), eV[1], n.vfc != null ? Math.round(n.vfc) + " ms" : "—")}
+          ${n.fcDormido != null ? fila(ICOB("dormido"), "FC media durmiendo", eD[0] + (rD.m ? ` · normal ${Math.round(rD.m)}` : ""), eD[1], Math.round(n.fcDormido) + " ppm") : ""}
+          ${n.spo2 != null ? fila(ICOB("oxigeno"), "Oxígeno en sangre (SpO2)", n.spo2 >= 95 ? "Normal" : n.spo2 >= 92 ? "Algo bajo" : "Bajo: si se repite, consúltalo", n.spo2 >= 95 ? "#2ea865" : "#f2a900", Math.round(n.spo2) + " %") : ""}
         </div>
         ${paraHoy}
         <h3>Últimas ${ult14.length} noches</h3>
