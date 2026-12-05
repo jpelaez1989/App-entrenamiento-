@@ -19,8 +19,8 @@ const fase = (t: string): Fase | null => {
   if (/despiert|awake/.test(s)) return "despierto";
   if (/profund|deep/.test(s)) return "profundo";
   if (/rem/.test(s)) return "rem";
-  if (/principal|n[uú]cleo|core|ligero|light/.test(s)) return "ligero";
-  if (/dormid|asleep|sleep|sueño/.test(s)) return "dormido";
+  if (/principal|n[uú]cleo|b[aá]sico|core|ligero|light/.test(s)) return "ligero";
+  if (/dormid|asleep|sleep|sueño|especific/.test(s)) return "dormido";
   return null;
 };
 // Fechas del Atajo: ISO 8601 o "5 dic 2026, 7:04" (se intenta con Date).
