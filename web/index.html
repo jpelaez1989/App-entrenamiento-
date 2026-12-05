@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script>["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -317,7 +318,7 @@ details[open]>.sumrow::after{transform:rotate(-135deg)}
 
 <script>
 // Versión publicada. Si el móvil tiene guardada una versión vieja de la página, se recarga sola con la nueva.
-window.VERSION_APP="2026-12-05k";
+window.VERSION_APP="2026-12-05m";
 (function () {
   function caja(titulo, detalle) {
     if (document.getElementById("errorApp")) return;
@@ -346,8 +347,8 @@ window.VERSION_APP="2026-12-05k";
   }).catch(function () {});
 })();
 </script>
-<script src="config.js?v=2026-12-05k"></script>
-<script type="module" src="datos-reales.js?v=2026-12-05k"></script>
+<script src="config.js?v=2026-12-05m"></script>
+<script type="module" src="datos-reales.js?v=2026-12-05m"></script>
 <script type="text/plain" id="app-principal">
 {
 const $=id=>document.getElementById(id);
