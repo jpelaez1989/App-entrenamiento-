@@ -78,7 +78,7 @@ function pantallaAcceso(supabase, mensaje = "") {
       <p style="margin:4px 0 10px;color:#666">En Safari, ve a Chat › ruedecita › <b>Copiar acceso para el icono</b>. Vuelve aquí y pulsa:</p>
       <button type="button" class="pegar" style="width:100%;padding:12px;border:1px solid #111;border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:600;cursor:pointer">Pegar acceso y entrar</button>
       <p style="margin:14px 0 6px;color:#666">O escribe el código de 6 cifras del correo, si te ha llegado uno:</p>
-      <div style="display:flex;gap:8px"><input class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="flex:1;min-width:0;box-sizing:border-box;padding:12px 14px;border:1px solid #ccc;border-radius:10px;font:inherit;letter-spacing:.2em">
+      <div style="display:flex;gap:8px"><input class="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" style="flex:1;min-width:0;box-sizing:border-box;padding:12px 14px;border:1px solid #ccc;border-radius:10px;font:inherit;letter-spacing:.2em">
       <button type="button" class="verif" style="padding:12px 16px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:600">Entrar</button></div>
       <p class="estado2" style="margin-top:10px;color:#666"></p>
     </div>`;
@@ -107,7 +107,15 @@ function pantallaAcceso(supabase, mensaje = "") {
     } catch (_) { est2.textContent = "El iPhone no ha dejado pegar. Prueba otra vez y pulsa Permitir."; }
   };
   d.querySelector(".verif").onclick = async () => {
-    const token = d.querySelector(".codigo").value.replace(/\D/g, ""), email = correo();
+    const crudo = d.querySelector(".codigo").value.trim();
+    if (/^fondo2:/.test(crudo)) { // han pegado aquí el acceso copiado de Safari
+      est2.textContent = "Entrando…";
+      let { error } = await supabase.auth.verifyOtp({ token_hash: crudo.slice(7), type: "magiclink" });
+      if (error) ({ error } = await supabase.auth.verifyOtp({ token_hash: crudo.slice(7), type: "email" }));
+      if (error) { est2.textContent = "Ese acceso ya no vale. Cópialo otra vez desde Safari."; return; }
+      return location.reload();
+    }
+    const token = crudo.replace(/\D/g, ""), email = correo();
     if (!email || token.length < 6) { est2.textContent = "Escribe tu correo arriba y el código del email."; return; }
     est2.textContent = "Comprobando…";
     const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
