@@ -60,6 +60,8 @@ function aviso(html) {
 }
 
 function pantallaAcceso(supabase, mensaje = "") {
+  window.APP_OK = true; // la pantalla de acceso ya es la app: sin aviso de "tardando en cargar"
+  document.getElementById("errorApp")?.remove();
   const d = document.createElement("div");
   d.style.cssText = "position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg,#f6f5f2);padding:24px";
   d.innerHTML = `
@@ -93,9 +95,12 @@ function pantallaAcceso(supabase, mensaje = "") {
   d.querySelector(".pegar").onclick = async () => {
     try {
       const t = (await navigator.clipboard.readText()).trim();
-      if (!/^fondo:/.test(t)) { est2.textContent = "No encuentro el acceso copiado. Cópialo primero desde Safari."; return; }
+      if (/^fondo:/.test(t)) { est2.textContent = "Ese acceso es del sistema antiguo. Cópialo otra vez desde Safari."; return; }
+      if (!/^fondo2:/.test(t)) { est2.textContent = "No encuentro el acceso copiado. Cópialo primero desde Safari."; return; }
       est2.textContent = "Entrando…";
-      const { error } = await supabase.auth.refreshSession({ refresh_token: t.slice(6) });
+      // Sesión propia para el icono (no comparte la de Safari, así ninguna cierra a la otra).
+      let { error } = await supabase.auth.verifyOtp({ token_hash: t.slice(7), type: "magiclink" });
+      if (error) ({ error } = await supabase.auth.verifyOtp({ token_hash: t.slice(7), type: "email" }));
       if (error) { est2.textContent = "Ese acceso ya no vale. Cópialo otra vez desde Safari."; return; }
       navigator.clipboard.writeText("").catch(() => {});
       location.reload();
