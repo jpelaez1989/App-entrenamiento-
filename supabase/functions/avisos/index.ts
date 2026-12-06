@@ -168,6 +168,23 @@ async function revisarEntrenos() {
   return res;
 }
 
+// Domingo por la tarde: aviso del repaso semanal (la app lo prepara con Noa al abrirla).
+async function revisarRepaso() {
+  const { fecha: hoy, hora } = madrid();
+  const domingo = new Date(hoy + "T12:00:00Z").getUTCDay() === 0;
+  if (!domingo || hora < 19 || hora >= 22) return { fuera_de_hora: true };
+  const { data: subs } = await supabase.from("push_suscripciones").select("usuario");
+  const res: Record<string, string> = {};
+  for (const usuario of [...new Set((subs ?? []).map((s) => s.usuario))]) {
+    const { data: ya } = await supabase.from("avisos_enviados").select("tipo").eq("usuario", usuario).eq("fecha", hoy).eq("tipo", "repaso").maybeSingle();
+    if (ya) { res[usuario] = "ya avisado"; continue; }
+    const n = await enviar(usuario, { title: "Noa · tu repaso de la semana", body: "Tus números de la semana, cómo vas hacia tu carrera, qué toca la próxima semana y lo que cambiaría. Toca para verlo.", url: "./#plan", tag: "repaso-" + hoy });
+    await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "repaso" });
+    res[usuario] = n ? "avisado" : "sin dispositivos";
+  }
+  return res;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -176,7 +193,7 @@ Deno.serve(async (req) => {
     const token = req.headers.get("x-aviso-token");
     if (token) {
       if (token !== (await config("token_cron"))) return json({ error: "token" }, 401);
-      return json({ manana: await revisarManana(), entrenos: await revisarEntrenos() });
+      return json({ manana: await revisarManana(), entrenos: await revisarEntrenos(), repaso: await revisarRepaso() });
     }
     const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: u, error } = await supabase.auth.getUser(jwt);
