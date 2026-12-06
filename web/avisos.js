@@ -51,7 +51,25 @@
     };
     caja.innerHTML = T[e] + `<p class="sm" id="avMsg" style="margin-top:6px"></p>`;
     const msg = (t) => { const m = caja.querySelector("#avMsg"); if (m) m.textContent = t; };
-    caja.querySelector("#avCopiar")?.addEventListener("click", async () => { try { const { data, error } = await SB.functions.invoke("avisos", { body: { acceso: true } }); if (error || !data?.codigo) { msg("No se pudo crear el acceso. Prueba otra vez."); return; } await navigator.clipboard.writeText("fondo2:" + data.codigo); msg("Copiado. Abre Fondo desde el icono y pulsa Pegar acceso y entrar. Vale durante 1 hora y Safari sigue con su sesión."); } catch (x) { msg("No se pudo copiar: " + (x.message || x)); } });
+    caja.querySelector("#avCopiar")?.addEventListener("click", async () => {
+      // En iPhone, copiar después de esperar al servidor no está permitido: se copia con una "promesa" dentro del mismo toque.
+      msg("Creando acceso…");
+      const pide = SB.functions.invoke("avisos", { body: { acceso: true } }).then(({ data, error }) => { if (error || !data?.codigo) throw new Error("sin código"); return "fondo2:" + data.codigo; });
+      const ok = "Copiado. Abre Fondo desde el icono y pulsa Pegar acceso y entrar. Vale durante 1 hora y Safari sigue con su sesión.";
+      try {
+        if (window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ "text/plain": pide.then((t) => new Blob([t], { type: "text/plain" })) })]);
+        else await navigator.clipboard.writeText(await pide);
+        msg(ok);
+      } catch (_) {
+        // Último recurso: se enseña para copiarlo a mano.
+        try {
+          const t = await pide;
+          const m = caja.querySelector("#avMsg") || caja;
+          m.innerHTML = `Mantén el dedo sobre el texto, pulsa <b>Seleccionar todo</b> y <b>Copiar</b>:<textarea readonly rows="3" style="width:100%;margin-top:8px;font-size:16px;box-sizing:border-box">${t}</textarea>`;
+          const ta = m.querySelector("textarea"); ta.focus(); ta.select();
+        } catch (x) { msg("No se pudo crear el acceso. Prueba otra vez."); }
+      }
+    });
     caja.querySelector("#avOn")?.addEventListener("click", async (ev) => { ev.target.disabled = true; msg("Activando…"); try { await activar(); pintaBloque(caja); } catch (x) { msg(String(x.message || x)); ev.target.disabled = false; } });
     caja.querySelector("#avPrueba")?.addEventListener("click", async () => { msg("Enviando…"); const { data } = await SB.functions.invoke("avisos", { body: { prueba: true } }); msg(data?.enviados ? "Enviado: te debería llegar en unos segundos." : "No se pudo enviar."); });
     caja.querySelector("#avOff")?.addEventListener("click", async () => { await desactivar(); pintaBloque(caja); });
