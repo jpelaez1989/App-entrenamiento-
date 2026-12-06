@@ -186,6 +186,13 @@ Deno.serve(async (req) => {
       const n = await enviar(u.user.id, { title: "Noa", body: "¡Avisos activados! Cada mañana, en cuanto llegue tu noche del reloj, te aviso con tu entreno adaptado.", url: "./#hoy", tag: "prueba" });
       return json({ enviados: n });
     }
+    // Acceso para el icono de la pantalla de inicio: un código de un solo uso que crea una sesión propia
+    // (copiar la sesión de Safari hacía que una cerrara a la otra).
+    if (cuerpo.acceso) {
+      const { data: l, error: e2 } = await supabase.auth.admin.generateLink({ type: "magiclink", email: u.user.email! });
+      if (e2 || !l?.properties?.hashed_token) return json({ error: "No se pudo crear el acceso." }, 500);
+      return json({ codigo: l.properties.hashed_token });
+    }
     // Valoración hecha en la app: se copia a intervals.icu (esfuerzo 1-10 y sensación 1-5).
     if (cuerpo.valorar?.id) {
       const v = cuerpo.valorar, clave = await claveIntervals(u.user.id);
