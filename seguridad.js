@@ -243,7 +243,7 @@ MODALIDADES
     } catch (_) {}
     revisando = false;
   }
-  setTimeout(revisarGuia, 9000);
+  // La revisión ahora es por disciplina y compartida entre atletas (saber.js).
 }
 // Para revisar desde la consola (y en las pruebas) lo que de verdad usa la app.
 window._app = { plan: () => planSemana(), contexto: () => contexto(), perfil: () => P };
