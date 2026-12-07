@@ -452,3 +452,22 @@ body { overflow-wrap: break-word; }
 .app { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
 html.escribiendo nav.tabs, html.teclado nav.tabs { display: none !important; }
 html.escribiendo #v-chat.on, html.teclado #v-chat.on { bottom: 0; padding-bottom: 8px; }
+
+/* ---------- Análisis de carrera (GPX) ---------- */
+#cPro { display: grid; gap: 14px; margin-top: 16px; }
+.cp-card h2 { margin: 4px 0 10px; }
+.cp-leg { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 12px; color: var(--mut); }
+.cp-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cp-tr { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cp-tr:first-of-type { border-top: 0; }
+.cp-tr > i { border-radius: 3px; background: var(--acc); }
+.cp-tr.baja > i { background: var(--swim); }
+.cp-tr small { display: block; color: var(--mut); font-size: 13px; overflow-wrap: anywhere; }
+.cp-tr small b { color: var(--ink); }
+.cp-est { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.cp-est > div { background: var(--soft); border-radius: 14px; padding: 10px 4px; min-width: 0; }
+.cp-est > div.r { background: var(--ink); color: #fff; }
+.cp-est small { display: block; font-size: 12px; opacity: .75; }
+.cp-est b { font: 700 22px "Barlow Condensed", sans-serif; }
+.cp-t { width: 100%; font-size: 14px; }
+.cp-an p + p { margin-top: 8px; }
