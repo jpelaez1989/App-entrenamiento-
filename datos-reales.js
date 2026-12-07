@@ -21,12 +21,12 @@ async function arrancar() {
   // diseno.js, rutas-reales.js y entrevista.js van dentro del bloque principal para poder usar sus funciones.
   let extra = "";
   {
-    const ficheros = ["iconos.js", "diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js", "avisos.js", "valorar.js", "repaso.js"] : [])];
+    const ficheros = ["iconos.js", "diseno.js", "entreno.js", "rediseno.js", ...(window.SUPABASE ? ["rutas-reales.js", "deportes.js", "registro.js", "entrevista.js", "material.js", "conocimiento.js", "seguridad.js", "visual.js", "sueno.js", "avisos.js", "valorar.js", "repaso.js", "chat-nube.js", "refresco.js"] : [])];
     const v = window.VERSION_APP || Date.now();
     const s0 = document.getElementById("app-principal").textContent;
     let linea = s0.split("\n").length;
     const mapa = [["index.html", 1]];
-    const textos = await Promise.all(ficheros.map((f) => fetch(f + "?v=" + v, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).catch(() => "")));
+    const textos = await Promise.all(ficheros.map((f) => fetch(f + "?v=" + v, { cache: window.VERSION_APP ? "default" : "no-cache" }).then((r) => (r.ok ? r.text() : "")).catch(() => "")));
     ficheros.forEach((f, i) => {
       const t = textos[i];
       // Un fichero con un error de escritura no debe tumbar toda la app: se salta y se avisa.
@@ -298,7 +298,7 @@ async function cargar() {
 
   // Ficha del atleta: la de la nube manda si es más reciente que la de este móvil.
   try {
-    const { data: f } = await supabase.from("perfiles").select("ficha, reloj").maybeSingle();
+    const { data: f } = await supabase.from("perfiles").select("ficha, reloj, chat, chat_previo, chat_actualizado").maybeSingle();
     window.RELOJ = f?.reloj || null;
     let local = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
     // Perfil reiniciado desde la nube: se borra todo lo guardado en este móvil y se empieza de cero.
@@ -312,6 +312,15 @@ async function cargar() {
       // Usuario nuevo: perfil vacío, nada de datos de ejemplo.
       localStorage.setItem("fondo3.perfil", JSON.stringify(fichaNueva(null)));
     }
+    // Chat con Noa: el de la nube manda si es más reciente (así no se pierde y es el mismo en Safari y en el icono).
+    try {
+      const tl = +(localStorage.getItem("fondo3.chatT") || 0), lc = JSON.parse(localStorage.getItem("fondo3.chat") || "[]");
+      if (Array.isArray(f?.chat) && ((f.chat_actualizado || 0) > tl || (!lc.length && f.chat.length))) {
+        localStorage.setItem("fondo3.chat", JSON.stringify(f.chat));
+        localStorage.setItem("fondo3.chatT", String(f.chat_actualizado || Date.now()));
+      }
+      if (Array.isArray(f?.chat_previo) && f.chat_previo.length && !localStorage.getItem("fondo3.chatPrevio")) localStorage.setItem("fondo3.chatPrevio", JSON.stringify(f.chat_previo));
+    } catch (_) {}
     window.FICHA_OK = true; // solo se sube la ficha si antes se pudo leer la de la nube
   } catch (_) {}
   const ficha = JSON.parse(localStorage.getItem("fondo3.perfil") || "null");
@@ -326,26 +335,31 @@ async function cargar() {
   const avisos = [];
   try {
     // 1. Sincronizar con intervals.icu si hace rato que no se hace
-    const { data: perfil } = await supabase.from("perfiles").select("intervals_ultima_sincronizacion").maybeSingle();
+    const ayer = new Date(Date.now() - 864e5);
+    const [{ data: perfil }, rUlt, rAta] = await Promise.all([
+      supabase.from("perfiles").select("intervals_ultima_sincronizacion").maybeSingle(),
+      supabase.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", isoLocal(ayer)).order("fecha"),
+      supabase.from("sueno_atajo").select("fecha,sueno_s").gte("fecha", isoLocal(ayer)),
+    ]);
     const ultima = perfil?.intervals_ultima_sincronizacion ? new Date(perfil.intervals_ultima_sincronizacion) : null;
     // Por la mañana, mientras no llegue la noche de hoy, se vuelve a mirar cada 15 minutos.
     let faltaNoche = false;
-    try {
-      const ayer = new Date(Date.now() - 864e5);
-      const { data: ult } = await supabase.from("bienestar").select("fecha,sueno_s,act:datos->>updated").gte("fecha", isoLocal(ayer)).order("fecha");
-      const { data: ata } = await supabase.from("sueno_atajo").select("fecha,sueno_s").gte("fecha", isoLocal(ayer));
-      faltaNoche = !window.nocheDeHoy([...(ult || []), ...(ata || [])]);
-    } catch (_) {}
+    try { faltaNoche = !window.nocheDeHoy([...(rUlt.data || []), ...(rAta.data || [])]); } catch (_) {}
     const forzar = sessionStorage.getItem("fondo.forzarSync") === "1";
     sessionStorage.removeItem("fondo.forzarSync");
-    if (forzar || !ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3 || (faltaNoche && Date.now() - ultima.getTime() > 15 * 60e3)) {
+    const toca = forzar || !ultima || Date.now() - ultima.getTime() > HORAS_ENTRE_SINCRONIZACIONES * 3600e3 || (faltaNoche && Date.now() - ultima.getTime() > 15 * 60e3);
+    // Sincronizar con intervals.icu. La primera vez se espera; después la app abre al momento con lo guardado
+    // y la sincronización sigue por detrás (al terminar se refresca sola).
+    const sincronizar = async (enFondo) => {
       const { data: r, error } = await supabase.functions.invoke("sincronizar-intervals", { body: { dias: ultima ? 10 : 365 } });
-      if (error) avisos.push("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
+      if (error) (enFondo ? (t) => aviso(t) : (t) => avisos.push(t))("No se pudo actualizar desde intervals.icu ahora mismo. Te enseño lo último guardado.");
       if (!error && Array.isArray(r?.material) && r.material.length) window.RELOJ = { ...(window.RELOJ || {}), material: r.material };
       else if (r?.sin_conexion) window.SIN_INTERVALS = true;
-      else if (!ultima) avisos.push(`Primera sincronización: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches de sueño importadas.`);
-    }
+      else if (!ultima) (enFondo ? (t) => aviso(t) : (t) => avisos.push(t))(`Primera sincronización: ${r.entrenos} entrenos y ${r.dias_con_sueno} noches de sueño importadas.`);
+    };
+    if (toca && !ultima) await sincronizar(false);
 
+    const leer = async () => {
     // 2. Leer los datos guardados
     const desde = new Date();
     desde.setDate(desde.getDate() - 120);
@@ -411,6 +425,14 @@ async function cargar() {
     if (ultimaNoche) recientes.push({ t: new Date(ultimaNoche.fecha + "T08:00").getTime(), txt: "Sueño, variabilidad y pulso en reposo" });
 
     window.DATOS_REALES = { acts: ACTS, w, sincronizado: Date.now(), log: recientes.sort((a, b) => a.t - b.t) };
+    };
+    await leer();
+    if (toca && ultima) {
+      window.SYNC_FONDO = sincronizar(true)
+        .then(leer)
+        .then(() => window.refrescarApp?.())
+        .catch((e) => console.log("sync fondo", e));
+    }
   } catch (e) {
     avisos.push("Error al cargar tus datos: " + (e.message || e) + ". Se muestran datos simulados.");
   }

@@ -447,3 +447,8 @@ body { overflow-wrap: break-word; }
 .rp-ops button { width: 100%; min-height: 46px; border-radius: 23px; white-space: normal; background: var(--sf); color: var(--ink); border: 1.5px solid var(--line); font-weight: 700; }
 .rp-ops button.acc { background: var(--acento, #ff5a1f); color: #fff; border-color: transparent; }
 .rp-ok { margin-top: 10px; font-size: 14px; }
+
+/* Barra de abajo: nunca tapa el contenido ni el teclado */
+.app { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+html.escribiendo nav.tabs, html.teclado nav.tabs { display: none !important; }
+html.escribiendo #v-chat.on, html.teclado #v-chat.on { bottom: 0; padding-bottom: 8px; }
