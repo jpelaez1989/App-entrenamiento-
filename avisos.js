@@ -125,3 +125,28 @@
   }
   window.bloqueAtajo = pinta;
 }
+
+// Al abrir Fondo por la mañana: señal de "levantado". El servidor mira tu noche en ese momento y,
+// si ya está, te manda el parte; si no ha llegado del reloj, aquí se te pide abrir Suunto.
+{
+  const SB = window.SUPABASE;
+  const marca = async () => {
+    const h = new Date().getHours(), hoyTxt = new Date().toDateString();
+    if (!SB || h < 4 || h >= 13 || document.visibilityState !== "visible") return;
+    let r;
+    try { r = await SB.functions.invoke("avisos", { body: { levantado: true } }); } catch (_) { return; }
+    localStorage.setItem("fondo3.levantado", hoyTxt);
+    const hoyV = document.getElementById("v-hoy");
+    document.getElementById("faltaNoche")?.remove();
+    if (r?.data?.ok && r.data.noche === false && hoyV) {
+      const d = document.createElement("div");
+      d.id = "faltaNoche";
+      d.className = "alert calm";
+      d.innerHTML = `<b>Tu noche aún no ha llegado del reloj</b><p class="sm" style="margin:6px 0 0">Abre un momento la app de Suunto para que se sincronice. En cuanto llegue, Noa te manda el parte y adapta tu entreno.</p>`;
+      (hoyV.querySelector(".head") || hoyV.firstElementChild)?.after(d);
+    }
+    if (r?.data?.noche) window.refrescarApp?.();
+  };
+  setTimeout(marca, 3000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(marca, 1500); });
+}
