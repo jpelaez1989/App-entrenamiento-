@@ -73,34 +73,60 @@ async function claveIntervals(usuario: string) {
 
 const fh = (s: number) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 
+// Parte de la mañana. Suunto manda la noche a intervals.icu cuando el reloj se sincroniza con el móvil,
+// a veces de madrugada con la noche a medias y con la fecha del día en que te acostaste. Por eso:
+// · se espera a su hora de despertar (ficha.despertar, por defecto 07:30) para no avisar con media noche;
+// · vale la noche guardada con fecha de hoy o la de ayer si se actualizó hoy;
+// · si a los 30 min de despertar no ha llegado entera, un aviso para abrir Suunto y sincronizar;
+// · en cuanto llega entera, el parte; si a las 3 h sigue a medias, el parte con lo que haya.
+const minutos = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : 450; };
 async function revisarManana() {
-  const { fecha: hoy, hora } = madrid();
+  const { fecha: hoy, hora, minuto } = madrid();
   if (hora < 4 || hora >= 13) return { fuera_de_hora: true };
+  const ahora = hora * 60 + minuto;
   const ayer = menosUnDia(hoy);
   const { data: subs } = await supabase.from("push_suscripciones").select("usuario");
   const usuarios = [...new Set((subs ?? []).map((s) => s.usuario))];
   const res: Record<string, string> = {};
   for (const usuario of usuarios) {
-    const { data: ya } = await supabase.from("avisos_enviados").select("fecha").eq("usuario", usuario).eq("fecha", hoy).eq("tipo", "manana").maybeSingle();
-    if (ya) { res[usuario] = "ya avisado"; continue; }
+    const { data: env } = await supabase.from("avisos_enviados").select("tipo").eq("usuario", usuario).eq("fecha", hoy).in("tipo", ["manana", "manana-sync"]);
+    const ya = new Set((env ?? []).map((e) => e.tipo));
+    if (ya.has("manana")) { res[usuario] = "ya avisado"; continue; }
+    const { data: pf } = await supabase.from("perfiles").select("ficha").eq("id", usuario).maybeSingle();
+    const desp = minutos(String((pf?.ficha as Record<string, unknown> | null)?.despertar ?? "07:30"));
+    if (ahora < desp) { res[usuario] = "antes de despertar"; continue; }
     const clave = await claveIntervals(usuario);
     if (!clave) { res[usuario] = "sin intervals"; continue; }
     const r = await fetch(`${BASE}/wellness?oldest=${ayer}&newest=${hoy}`, { headers: { Authorization: "Basic " + btoa(`API_KEY:${clave}`), Accept: "application/json" } });
     if (!r.ok) { res[usuario] = "intervals " + r.status; continue; }
     const filas: Record<string, unknown>[] = await r.json();
-    // intervals.icu guarda cada noche con la fecha del día en que te despiertas.
-    const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy);
-    if (!noche) { res[usuario] = "sin noche todavía"; continue; }
-    // Se guarda ya para que la app la tenga al abrir.
     await supabase.from("bienestar").upsert(filas.filter((w) => w.id).map((w) => ({
       usuario, fecha: String(w.id), sueno_s: entero(w.sleepSecs), sueno_puntuacion: entero(w.sleepScore), sueno_calidad: entero(w.sleepQuality),
       fc_reposo: entero(w.restingHR), vfc_rmssd: num(w.hrv), peso_kg: num(w.weight), forma_ctl: num(w.ctl), fatiga_atl: num(w.atl), datos: w, actualizado: new Date().toISOString(),
     })), { onConflict: "usuario,fecha" });
-    const partes = [fh(noche.sleepSecs as number) + " de sueño"];
-    if (num(noche.sleepScore)) partes.push(`puntuación ${noche.sleepScore}`);
-    if (num(noche.hrv)) partes.push(`VFC ${Math.round(noche.hrv as number)}`);
-    if (num(noche.restingHR)) partes.push(`pulso ${noche.restingHR}`);
-    const n = await enviar(usuario, { title: "Noa · tu parte de la mañana", body: `${partes.join(" · ")}. Tu entreno de hoy ya está adaptado a cómo has dormido: toca para verlo.`, url: "./#hoy", tag: "manana-" + hoy });
+    const deHoy = (w: Record<string, unknown>) => w.updated && madrid(new Date(String(w.updated))).fecha === hoy;
+    const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy) ?? filas.find((w) => num(w.sleepSecs) && w.id === ayer && deHoy(w));
+    let llegada = -1;
+    if (noche?.updated) { const m = madrid(new Date(String(noche.updated))); llegada = m.fecha === hoy ? m.hora * 60 + m.minuto : -1; }
+    const entera = !!noche && llegada >= desp - 45;
+    const horaTxt = llegada >= 0 ? `${Math.floor(llegada / 60)}:${String(llegada % 60).padStart(2, "0")}` : "";
+    if (!entera && ahora < desp + 180) {
+      if (ahora >= desp + 30 && !ya.has("manana-sync")) {
+        const n = await enviar(usuario, { title: "Noa · falta tu noche", body: noche ? `Del reloj solo ha llegado la noche hasta las ${horaTxt}. Abre un momento la app de Suunto para que se sincronice y te mando el parte con tu entreno de hoy.` : "Tu noche aún no ha llegado del reloj. Abre un momento la app de Suunto para que se sincronice y te mando el parte con tu entreno de hoy.", url: "./#hoy", tag: "manana-" + hoy });
+        if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana-sync" });
+        res[usuario] = n ? "pedido sincronizar" : "sin dispositivos";
+      } else res[usuario] = noche ? "noche a medias, esperando" : "sin noche todavía";
+      continue;
+    }
+    const partes: string[] = [];
+    if (noche) {
+      partes.push(fh(noche.sleepSecs as number) + " de sueño" + (entera ? "" : ` (solo hasta las ${horaTxt})`));
+      if (num(noche.sleepScore)) partes.push(`puntuación ${noche.sleepScore}`);
+      if (num(noche.hrv)) partes.push(`VFC ${Math.round(noche.hrv as number)}`);
+      if (num(noche.restingHR)) partes.push(`pulso ${noche.restingHR}`);
+    }
+    const body = noche ? `${partes.join(" · ")}. Tu entreno de hoy ya está adaptado a cómo has dormido: toca para verlo.` : "Hoy no ha llegado tu noche del reloj. Cuéntame en la app cómo has dormido y te adapto el entreno.";
+    const n = await enviar(usuario, { title: "Noa · tu parte de la mañana", body, url: "./#hoy", tag: "manana-" + hoy });
     if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana" });
     res[usuario] = n ? "avisado" : "sin dispositivos";
   }
