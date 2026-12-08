@@ -74,9 +74,8 @@ async function claveIntervals(usuario: string) {
 const fh = (s: number) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 
 // Parte de la mañana. Suunto manda la noche a intervals.icu cuando el reloj se sincroniza con el móvil,
-// a veces de madrugada con la noche a medias y con la fecha del día en que te acostaste. Por eso:
+// a veces de madrugada con la noche a medias, o no la manda hasta que abres la app de Suunto. Por eso:
 // · se espera a su hora de despertar (ficha.despertar, por defecto 07:30) para no avisar con media noche;
-// · vale la noche guardada con fecha de hoy o la de ayer si se actualizó hoy;
 // · si a los 30 min de despertar no ha llegado entera, un aviso para abrir Suunto y sincronizar;
 // · en cuanto llega entera, el parte; si a las 3 h sigue a medias, el parte con lo que haya.
 const minutos = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : 450; };
@@ -104,8 +103,8 @@ async function revisarManana() {
       usuario, fecha: String(w.id), sueno_s: entero(w.sleepSecs), sueno_puntuacion: entero(w.sleepScore), sueno_calidad: entero(w.sleepQuality),
       fc_reposo: entero(w.restingHR), vfc_rmssd: num(w.hrv), peso_kg: num(w.weight), forma_ctl: num(w.ctl), fatiga_atl: num(w.atl), datos: w, actualizado: new Date().toISOString(),
     })), { onConflict: "usuario,fecha" });
-    const deHoy = (w: Record<string, unknown>) => w.updated && madrid(new Date(String(w.updated))).fecha === hoy;
-    const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy) ?? filas.find((w) => num(w.sleepSecs) && w.id === ayer && deHoy(w));
+    // intervals.icu guarda cada noche con la fecha del día en que te despiertas.
+    const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy);
     let llegada = -1;
     if (noche?.updated) { const m = madrid(new Date(String(noche.updated))); llegada = m.fecha === hoy ? m.hora * 60 + m.minuto : -1; }
     const entera = !!noche && llegada >= desp - 45;
