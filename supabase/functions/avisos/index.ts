@@ -73,27 +73,25 @@ async function claveIntervals(usuario: string) {
 
 const fh = (s: number) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 
-// Parte de la mañana. Suunto manda la noche a intervals.icu cuando el reloj se sincroniza con el móvil,
-// a veces de madrugada con la noche a medias, o no la manda hasta que abres la app de Suunto. Por eso:
-// · se espera a su hora de despertar (ficha.despertar, por defecto 07:30) para no avisar con media noche;
-// · si a los 30 min de despertar no ha llegado entera, un aviso para abrir Suunto y sincronizar;
-// · en cuanto llega entera, el parte; si a las 3 h sigue a medias, el parte con lo que haya.
-const minutos = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : 450; };
+// Parte de la mañana, sin hora fija: cada usuario se despierta a una hora distinta.
+// · El reloj solo cierra la noche cuando te levantas, así que en cuanto llega a intervals.icu la noche
+//   con fecha de hoy, estás despierto: el parte sale en ese momento.
+// · Su hora habitual se aprende sola (mediana de las horas a las que llegó la noche los últimos 21 días).
+// · Si a la hora habitual + 45 min la noche no ha llegado, un aviso para abrir Suunto y sincronizar.
+// · Si a la hora habitual + 4 h sigue sin llegar (o a las 12:30), el parte sin noche.
 async function revisarManana() {
   const { fecha: hoy, hora, minuto } = madrid();
   if (hora < 4 || hora >= 13) return { fuera_de_hora: true };
   const ahora = hora * 60 + minuto;
   const ayer = menosUnDia(hoy);
+  const hace21 = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
   const { data: subs } = await supabase.from("push_suscripciones").select("usuario");
   const usuarios = [...new Set((subs ?? []).map((s) => s.usuario))];
   const res: Record<string, string> = {};
   for (const usuario of usuarios) {
-    const { data: env } = await supabase.from("avisos_enviados").select("tipo").eq("usuario", usuario).eq("fecha", hoy).in("tipo", ["manana", "manana-sync"]);
+    const { data: env } = await supabase.from("avisos_enviados").select("tipo").eq("usuario", usuario).eq("fecha", hoy).in("tipo", ["manana", "manana-sync", "manana-sin"]);
     const ya = new Set((env ?? []).map((e) => e.tipo));
-    if (ya.has("manana")) { res[usuario] = "ya avisado"; continue; }
-    const { data: pf } = await supabase.from("perfiles").select("ficha").eq("id", usuario).maybeSingle();
-    const desp = minutos(String((pf?.ficha as Record<string, unknown> | null)?.despertar ?? "07:30"));
-    if (ahora < desp) { res[usuario] = "antes de despertar"; continue; }
+    if (ya.has("manana") || ya.has("manana-sin")) { res[usuario] = "ya avisado"; continue; }
     const clave = await claveIntervals(usuario);
     if (!clave) { res[usuario] = "sin intervals"; continue; }
     const r = await fetch(`${BASE}/wellness?oldest=${ayer}&newest=${hoy}`, { headers: { Authorization: "Basic " + btoa(`API_KEY:${clave}`), Accept: "application/json" } });
@@ -105,29 +103,29 @@ async function revisarManana() {
     })), { onConflict: "usuario,fecha" });
     // intervals.icu guarda cada noche con la fecha del día en que te despiertas.
     const noche = filas.find((w) => num(w.sleepSecs) && w.id === hoy);
-    let llegada = -1;
-    if (noche?.updated) { const m = madrid(new Date(String(noche.updated))); llegada = m.fecha === hoy ? m.hora * 60 + m.minuto : -1; }
-    const entera = !!noche && llegada >= desp - 45;
-    const horaTxt = llegada >= 0 ? `${Math.floor(llegada / 60)}:${String(llegada % 60).padStart(2, "0")}` : "";
-    if (!entera && ahora < desp + 180) {
-      if (ahora >= desp + 30 && !ya.has("manana-sync")) {
-        const n = await enviar(usuario, { title: "Noa · falta tu noche", body: noche ? `Del reloj solo ha llegado la noche hasta las ${horaTxt}. Abre un momento la app de Suunto para que se sincronice y te mando el parte con tu entreno de hoy.` : "Tu noche aún no ha llegado del reloj. Abre un momento la app de Suunto para que se sincronice y te mando el parte con tu entreno de hoy.", url: "./#hoy", tag: "manana-" + hoy });
-        if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana-sync" });
-        res[usuario] = n ? "pedido sincronizar" : "sin dispositivos";
-      } else res[usuario] = noche ? "noche a medias, esperando" : "sin noche todavía";
-      continue;
-    }
-    const partes: string[] = [];
     if (noche) {
-      partes.push(fh(noche.sleepSecs as number) + " de sueño" + (entera ? "" : ` (solo hasta las ${horaTxt})`));
+      const partes = [fh(noche.sleepSecs as number) + " de sueño"];
       if (num(noche.sleepScore)) partes.push(`puntuación ${noche.sleepScore}`);
       if (num(noche.hrv)) partes.push(`VFC ${Math.round(noche.hrv as number)}`);
       if (num(noche.restingHR)) partes.push(`pulso ${noche.restingHR}`);
+      const n = await enviar(usuario, { title: "Noa · tu parte de la mañana", body: `${partes.join(" · ")}. Tu entreno de hoy ya está adaptado a cómo has dormido: toca para verlo.`, url: "./#hoy", tag: "manana-" + hoy });
+      if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana" });
+      res[usuario] = n ? "avisado" : "sin dispositivos";
+      continue;
     }
-    const body = noche ? `${partes.join(" · ")}. Tu entreno de hoy ya está adaptado a cómo has dormido: toca para verlo.` : "Hoy no ha llegado tu noche del reloj. Cuéntame en la app cómo has dormido y te adapto el entreno.";
-    const n = await enviar(usuario, { title: "Noa · tu parte de la mañana", body, url: "./#hoy", tag: "manana-" + hoy });
-    if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana" });
-    res[usuario] = n ? "avisado" : "sin dispositivos";
+    // Hora habitual a la que llega su noche (aprendida); sin historial, las 8:00.
+    const { data: hist } = await supabase.from("avisos_enviados").select("enviado").eq("usuario", usuario).eq("tipo", "manana").gte("fecha", hace21);
+    const horas = (hist ?? []).map((h) => { const m = madrid(new Date(h.enviado)); return m.hora * 60 + m.minuto; }).filter((m) => m >= 240 && m < 780).sort((x, y) => x - y);
+    const habitual = horas.length >= 3 ? horas[Math.floor(horas.length / 2)] : 480;
+    if (ahora >= Math.min(habitual + 240, 750)) {
+      const n = await enviar(usuario, { title: "Noa · tu parte de la mañana", body: "Hoy no ha llegado tu noche del reloj. Cuéntame en la app cómo has dormido y te adapto el entreno.", url: "./#hoy", tag: "manana-" + hoy });
+      if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana-sin" });
+      res[usuario] = n ? "parte sin noche" : "sin dispositivos";
+    } else if (ahora >= habitual + 45 && !ya.has("manana-sync")) {
+      const n = await enviar(usuario, { title: "Noa · falta tu noche", body: "Tu noche aún no ha llegado del reloj. Abre un momento la app de Suunto para que se sincronice y te mando el parte con tu entreno de hoy.", url: "./#hoy", tag: "manana-" + hoy });
+      if (n) await supabase.from("avisos_enviados").insert({ usuario, fecha: hoy, tipo: "manana-sync" });
+      res[usuario] = n ? "pedido sincronizar" : "sin dispositivos";
+    } else res[usuario] = `sin noche todavía (habitual ${Math.floor(habitual / 60)}:${String(habitual % 60).padStart(2, "0")})`;
   }
   return res;
 }
